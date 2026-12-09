@@ -26,7 +26,7 @@ final class CitationChecks extends AbstractResource
     }
 
     /**
-     * Check every citation in a German legal text. Costs 2 to 4 credits, by length. The same text again in the
+     * Check every citation in a German legal text. Costs `max(5, ceil(characters / 10000))` credits (from 5 credits). The same text again in the
      * same credit period costs nothing more. The answer is the finished run.
      *
      * Send exactly one of `$text` and `$documentId`.
@@ -70,7 +70,7 @@ final class CitationChecks extends AbstractResource
     }
 
     /**
-     * Upload a file, wait until it is ready, then check it. The upload is free; the check costs 2 to 4 credits.
+     * Upload a file, wait until it is ready, then check it. The upload is free; the check costs `max(5, ceil(characters / 10000))` credits (from 5 credits).
      *
      * @param string $path A readable PDF, DOCX, Markdown or plain text file.
      * @param DateTimeInterface|string|null $referenceDate Document date `YYYY-MM-DD`.

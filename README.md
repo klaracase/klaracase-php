@@ -374,15 +374,17 @@ Most calls cost credits. These do not: `corpus->coverage`, `corpus->facets`, `ci
 
 | Call | Credits |
 |---|---|
-| `decisions->search`, `search`, `decisions->get`, `norms->get` | 1 |
-| `decisions->citations` | 2 |
-| `datapackages->create` | 5 |
-| `citationChecks->create` | 2 for up to 10,000 characters, 3 up to 15,000, 4 up to 20,000 |
+| `decisions->search`, `search` | 1 |
+| `decisions->get` | 2 |
+| `norms->get` | 0 (free within the daily statute allowance) |
+| `decisions->citations` | 3 |
+| `datapackages->create` | 1 per decision (up to 10 for 10 decisions) |
+| `citationChecks->create` | `max(5, ceil(characters / 10000))` (5 up to 50,000 characters; 5 at the 20,000-character paste cap) |
 
 Every served answer has `credits` with `metered`, `cost` and `credits_remaining`. `cost` and `credits_remaining` are
 `null` when the account is not metered.
 
-Credits renew per credit period: the UTC calendar month for free organizations, the paid billing period for subscribers. Unused credits do not roll over.
+Credits renew per paid billing period for subscribers; Free starter credits are granted once for 30 days and do not renew. Unused credits do not roll over.
 
 ### Plan credits and the API budget
 
