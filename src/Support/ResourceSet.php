@@ -10,10 +10,12 @@ use Klaracase\Resource\CitationChecks;
 use Klaracase\Resource\Corpus;
 use Klaracase\Resource\Datapackages;
 use Klaracase\Resource\Decisions;
+use Klaracase\Resource\Guidance;
 use Klaracase\Resource\Norms;
+use Klaracase\Resource\ResearchRooms;
 
 /**
- * The six resources of one client, built over one transport.
+ * The eight resources of one client, built over one transport.
  *
  * @internal
  */
@@ -31,6 +33,10 @@ final readonly class ResourceSet
 
     public Corpus $corpus;
 
+    public Guidance $guidance;
+
+    public ResearchRooms $researchRooms;
+
     public function __construct(public Transport $transport, Sleeper $sleeper, Clock $clock)
     {
         $this->decisions = new Decisions($transport);
@@ -39,5 +45,7 @@ final readonly class ResourceSet
         $this->citationCheckDocuments = new CitationCheckDocuments($transport, $sleeper, $clock);
         $this->citationChecks = new CitationChecks($transport, $this->citationCheckDocuments);
         $this->corpus = new Corpus($transport);
+        $this->guidance = new Guidance($transport);
+        $this->researchRooms = new ResearchRooms($transport);
     }
 }

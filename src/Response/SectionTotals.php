@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Klaracase\Response;
 
 /**
- * Totals of both sections of a cross-type search.
+ * Totals of the sections of a cross-type search.
  */
 final readonly class SectionTotals implements Model
 {
@@ -18,6 +18,7 @@ final readonly class SectionTotals implements Model
     public function __construct(
         public ?SectionTotal $laws = null,
         public ?SectionTotal $decisions = null,
+        public ?SectionTotal $guidance = null,
         public array $extra = [],
         public array $nulls = [],
     ) {
@@ -33,6 +34,7 @@ final readonly class SectionTotals implements Model
         return new self(
             laws: $r->object('laws', SectionTotal::class),
             decisions: $r->object('decisions', SectionTotal::class),
+            guidance: $r->object('guidance', SectionTotal::class),
             extra: $r->rest(),
             nulls: $r->nulls(),
         );

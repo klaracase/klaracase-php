@@ -13,7 +13,9 @@ use Klaracase\Response\Datapackage;
 use Klaracase\Response\Decision;
 use Klaracase\Response\DecisionCitations;
 use Klaracase\Response\DecisionSearchResult;
+use Klaracase\Response\Guidance;
 use Klaracase\Response\Norm;
+use Klaracase\Response\ResearchRoom;
 use Klaracase\Response\SearchResult;
 
 /**
@@ -84,6 +86,16 @@ final class Fixtures
     public static function corpusFacets(): CorpusFacets
     {
         return CorpusFacets::fromArray(self::body('corpus.facets'));
+    }
+
+    public static function guidance(): Guidance
+    {
+        return Guidance::fromArray(self::body('guidance.show'));
+    }
+
+    public static function researchRoom(): ResearchRoom
+    {
+        return ResearchRoom::fromArray(self::body('research-rooms.store'));
     }
 
     /**

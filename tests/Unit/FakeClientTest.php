@@ -55,6 +55,28 @@ final class FakeClientTest extends TestCase
         $this->assertSame([], $fake->requests());
     }
 
+    public function testGuidanceAndResearchRoomsCanBeCalledOnFakeClient(): void
+    {
+        $fake = new FakeClient();
+        $fake->queue(Fixtures::guidance());
+        $fake->queue(Fixtures::researchRoom());
+
+        $guidance = $fake->guidance->get('R 4.5 EStR', section: 'R 4.5');
+        $this->assertSame('R 4.5 EStR', $guidance->fundstelle);
+
+        $room = $fake->researchRooms->create('Eigenbedarf', sources: ['VIII ZR 45/19']);
+        $this->assertTrue($room->isPreview());
+
+        $fake->assertSentCount(2);
+        $fake->assertSent(static fn (RecordedRequest $r): bool => $r->method === 'GET'
+            && $r->path === '/guidance/R%204.5%20EStR'
+            && $r->query['section'] === 'R 4.5');
+        $fake->assertSent(static fn (RecordedRequest $r): bool => $r->method === 'POST'
+            && $r->path === '/research-rooms'
+            && is_array($r->json)
+            && ($r->json['question'] ?? null) === 'Eigenbedarf');
+    }
+
     public function testAFailedAssertionFailsTheTest(): void
     {
         $fake = new FakeClient();
@@ -132,9 +154,10 @@ final class FakeClientTest extends TestCase
             Fixtures::decisionSearch(), Fixtures::search(), Fixtures::decision(), Fixtures::decisionCitations(), Fixtures::norm(),
             Fixtures::datapackage(), Fixtures::citationCheck(), Fixtures::citationCheckDocument(), Fixtures::citationCheckDocumentUploaded(),
             Fixtures::corpusCoverage(), Fixtures::corpusFacets(),
+            Fixtures::guidance(), Fixtures::researchRoom(),
         ];
 
-        $this->assertCount(11, $fixtures);
+        $this->assertCount(13, $fixtures);
     }
 
     public function testAFixtureMirrorsTheExampleFolderOfTheTests(): void
@@ -146,6 +169,6 @@ final class FakeClientTest extends TestCase
         }
         $mirrored = glob(__DIR__ . '/../../src/Testing/examples/*.json');
         $this->assertNotFalse($mirrored);
-        $this->assertCount(12, $mirrored);
+        $this->assertCount(14, $mirrored);
     }
 }

@@ -193,6 +193,8 @@ final class ConformanceTest extends TestCase
             'citation_checks' => $client->citationChecks,
             'citation_check_documents' => $client->citationCheckDocuments,
             'corpus' => $client->corpus,
+            'guidance' => $client->guidance,
+            'research_rooms' => $client->researchRooms,
             default => $this->fail('Unknown group ' . Json::string($sdk['group'])),
         };
 

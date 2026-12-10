@@ -81,8 +81,18 @@ use Klaracase\Enum\FacetField;
 use Klaracase\Enum\Section;
 use Klaracase\Enum\Statute;
 
-// Statutes and decisions together
-$client->search('Datenschutz Einwilligung', jurisdiction: 'EU', limit: 3);
+// Statutes and decisions together (optionally filter sections with types)
+$client->search('Datenschutz Einwilligung', jurisdiction: 'EU', types: ['laws', 'decisions'], limit: 3);
+
+// Administrative guidance texts (BMF letters, Richtlinien like EStR, UStAE)
+$guidance = $client->guidance->get('R 4.5 EStR', section: 'R 4.5');
+echo $guidance->text;
+
+// Research rooms: preview (default) or store (confirmed: true)
+$room = $client->researchRooms->create(
+    question: 'Wann darf der Vermieter wegen Eigenbedarfs kündigen?',
+    sources: ['VIII ZR 45/19', '§ 573 BGB'],
+);
 
 // Filters take enums, or plain strings. Dates take 'YYYY-MM-DD' or any DateTimeInterface.
 $client->decisions->search(
@@ -99,8 +109,8 @@ echo $decision->full_text;
 // The citation graph around a decision
 $graph = $client->decisions->citations('VIII ZR 271/17', direction: Direction::Incoming);
 
-// One statute norm
-$norm = $client->norms->get('§ 535 BGB');
+// One statute norm, optionally as of a historical date
+$norm = $client->norms->get('§ 535 BGB', asOf: '2020-01-01');
 $article = $client->norms->get('Art. 6 DSGVO', jurisdiction: 'EU');
 
 // Up to 10 decisions in one bundle
@@ -109,6 +119,7 @@ $package = $client->datapackages->create(['VIII ZR 271/17', '1 StR 185/01'], ful
 // What the corpus holds (free)
 $client->corpus->coverage(branch: Branch::Ordentlich, top: 5);
 $client->corpus->facets(FacetField::CourtName, prefix: 'BG');
+$client->corpus->facets(FacetField::Issuer);
 ```
 
 An argument you leave out, or set to `null`, is not sent. Path values, such as an Aktenzeichen with a slash, are
@@ -370,15 +381,17 @@ a person changes something. Fail the job and tell your user.
 ## Credits, API budget and limits
 
 Most calls cost credits. These do not: `corpus->coverage`, `corpus->facets`, `citationChecks->get`,
-`citationCheckDocuments->upload` and `->get`.
+`citationCheckDocuments->upload` and `->get`, guidance set index without section, and research room preview.
 
 | Call | Credits |
 |---|---|
 | `decisions->search`, `search` | 1 |
 | `decisions->get` | 2 |
+| `guidance->get` | 1 (set index without section is free) |
 | `norms->get` | 0 (free within the daily statute allowance) |
 | `decisions->citations` | 3 |
 | `datapackages->create` | 1 per decision (up to 10 for 10 decisions) |
+| `researchRooms->create` | preview free; plan room allowance, then 10 |
 | `citationChecks->create` | `max(5, ceil(characters / 10000))` (5 up to 50,000 characters; 5 at the 20,000-character paste cap) |
 
 Every served answer has `credits` with `metered`, `cost` and `credits_remaining`. `cost` and `credits_remaining` are

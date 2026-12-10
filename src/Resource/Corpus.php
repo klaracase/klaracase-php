@@ -40,7 +40,7 @@ final class Corpus extends AbstractResource
     /**
      * Values of one facet with counts.
      *
-     * @param FacetField|string $field court_name, court_branch, document_type, jurisdiction, law_type or cited_norms.
+     * @param FacetField|string $field court_name, court_branch, document_type, jurisdiction, law_type, cited_norms, issuer, guidance_kind or subject_area.
      * @param string|null $type decision or law. Ignored for `cited_norms`.
      * @param string|null $norm Required for `cited_norms`: the norm whose family to list, for example `§ 543 BGB`.
      * @param string|null $prefix Case-insensitive prefix filter on the facet value. A trailing space counts.

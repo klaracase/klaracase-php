@@ -11,6 +11,7 @@ enum ArtifactType: string
 {
     case DECISION = 'DECISION';
     case LAW = 'LAW';
+    case ADMIN_GUIDANCE = 'ADMIN_GUIDANCE';
     /** A value this SDK version does not know. Never sent to the server. */
     case Unknown = '__unknown__';
 

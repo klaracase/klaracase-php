@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Klaracase\Tests\Unit;
 
+use Klaracase\Enum\ArtifactType;
 use Klaracase\Enum\Verdict;
 use Klaracase\Response\CitationCheck;
 use Klaracase\Response\DecisionSearchResult;
 use Klaracase\Response\Finding;
+use Klaracase\Response\Guidance;
+use Klaracase\Response\ResearchRoom;
 use Klaracase\Tests\Support\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -65,6 +68,23 @@ final class ResponseHelpersTest extends TestCase
     public function testARunInProgressIsNotComplete(): void
     {
         $this->assertFalse(CitationCheck::fromArray(['id' => 'r', 'status' => 'checking_external'])->isComplete());
+    }
+
+    public function testResearchRoomHelpers(): void
+    {
+        $preview = ResearchRoom::fromArray(['status' => 'preview']);
+        $this->assertTrue($preview->isPreview());
+        $this->assertFalse($preview->isReady());
+
+        $ready = ResearchRoom::fromArray(['status' => 'ready']);
+        $this->assertFalse($ready->isPreview());
+        $this->assertTrue($ready->isReady());
+    }
+
+    public function testGuidanceArtifactTypeEnum(): void
+    {
+        $guidance = Guidance::fromArray(['id' => 'g1', 'artifact_type' => 'ADMIN_GUIDANCE']);
+        $this->assertSame(ArtifactType::ADMIN_GUIDANCE, $guidance->artifactTypeEnum());
     }
 
     /**

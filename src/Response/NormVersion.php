@@ -21,6 +21,9 @@ final readonly class NormVersion implements Model
         public ?string $last_amendment_date_basis = null,
         public ?string $source_fetched_at = null,
         public ?string $source_last_seen_at = null,
+        public ?string $as_of = null,
+        public ?string $text_held_from = null,
+        public ?string $text_held_until = null,
         public array $extra = [],
         public array $nulls = [],
     ) {
@@ -39,6 +42,9 @@ final readonly class NormVersion implements Model
             last_amendment_date_basis: $r->string('last_amendment_date_basis'),
             source_fetched_at: $r->string('source_fetched_at'),
             source_last_seen_at: $r->string('source_last_seen_at'),
+            as_of: $r->string('as_of'),
+            text_held_from: $r->string('text_held_from'),
+            text_held_until: $r->string('text_held_until'),
             extra: $r->rest(),
             nulls: $r->nulls(),
         );

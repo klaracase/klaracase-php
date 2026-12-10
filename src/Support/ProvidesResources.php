@@ -16,8 +16,10 @@ use Klaracase\Resource\CitationChecks;
 use Klaracase\Resource\Corpus;
 use Klaracase\Resource\Datapackages;
 use Klaracase\Resource\Decisions;
+use Klaracase\Resource\Guidance;
 use Klaracase\Resource\Norms;
 use Klaracase\Resource\Params;
+use Klaracase\Resource\ResearchRooms;
 use Klaracase\Response\SearchResult;
 
 /**
@@ -38,6 +40,10 @@ trait ProvidesResources
     public readonly CitationCheckDocuments $citationCheckDocuments;
 
     public readonly Corpus $corpus;
+
+    public readonly Guidance $guidance;
+
+    public readonly ResearchRooms $researchRooms;
 
     private readonly Transport $apiTransport;
 
@@ -71,6 +77,16 @@ trait ProvidesResources
         return $this->corpus;
     }
 
+    public function guidance(): Guidance
+    {
+        return $this->guidance;
+    }
+
+    public function researchRooms(): ResearchRooms
+    {
+        return $this->researchRooms;
+    }
+
     /**
      * {@inheritDoc}
      */
@@ -87,6 +103,7 @@ trait ProvidesResources
         ?array $citedStatutes = null,
         ?int $limit = null,
         ?bool $bridge = null,
+        ?array $types = null,
         ?RequestOptions $options = null,
     ): SearchResult {
         $from = Params::date($dateFrom, 'dateFrom');
@@ -106,6 +123,7 @@ trait ProvidesResources
             'cited_statutes' => Params::enums($citedStatutes),
             'limit' => $limit,
             'bridge' => $bridge,
+            'types' => Params::enums($types),
         ]), $options ?? new RequestOptions());
 
         return SearchResult::fromArray($response->body, $response->meta);

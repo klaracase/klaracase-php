@@ -15,7 +15,9 @@ use Klaracase\Resource\CitationChecks;
 use Klaracase\Resource\Corpus;
 use Klaracase\Resource\Datapackages;
 use Klaracase\Resource\Decisions;
+use Klaracase\Resource\Guidance;
 use Klaracase\Resource\Norms;
+use Klaracase\Resource\ResearchRooms;
 use Klaracase\Response\SearchResult;
 
 /**
@@ -40,6 +42,10 @@ interface Client
 
     public function corpus(): Corpus;
 
+    public function guidance(): Guidance;
+
+    public function researchRooms(): ResearchRooms;
+
     /**
      * Search statutes and decisions together. Costs 1 credit.
      *
@@ -55,6 +61,7 @@ interface Client
      * @param list<Statute|string>|null $citedStatutes Any section of these statutes, for example `[Statute::StGB, 'StPO']`.
      * @param int<1, 10>|null $limit Results per section. The default is 5 and the cap is 10.
      * @param bool|null $bridge Whether the server may add curated legal-register terms to the query (the default is true).
+     * @param list<string>|null $types Sections to search: laws, decisions, guidance. Default all three.
      * @param RequestOptions|null $options Timeout, retries, extra headers and query for this call.
      *
      * @throws Exception\ValidationException With code `client_validation`, before any request, for a malformed date or `$dateFrom` after `$dateTo`.
@@ -73,6 +80,7 @@ interface Client
         ?array $citedStatutes = null,
         ?int $limit = null,
         ?bool $bridge = null,
+        ?array $types = null,
         ?RequestOptions $options = null,
     ): SearchResult;
 }

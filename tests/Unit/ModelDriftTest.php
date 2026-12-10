@@ -15,9 +15,11 @@ use Klaracase\Response\Datapackage;
 use Klaracase\Response\Decision;
 use Klaracase\Response\DecisionCitations;
 use Klaracase\Response\DecisionSearchResult;
+use Klaracase\Response\Guidance;
 use Klaracase\Response\Model;
 use Klaracase\Response\Norm;
 use Klaracase\Response\Reader;
+use Klaracase\Response\ResearchRoom;
 use Klaracase\Response\SearchResult;
 use Klaracase\Response\Wire;
 use Klaracase\Tests\Support\DriftGuard;
@@ -44,7 +46,9 @@ final class ModelDriftTest extends TestCase
         'decisions.search' => DecisionSearchResult::class,
         'decisions.show' => Decision::class,
         'documents' => CitationCheckDocument::class,
+        'guidance' => Guidance::class,
         'norms' => Norm::class,
+        'research-rooms' => ResearchRoom::class,
         'search' => SearchResult::class,
         'post-citation-check-documents' => CitationCheckDocument::class,
         'get-citation-check-documents-document' => CitationCheckDocument::class,
@@ -56,7 +60,9 @@ final class ModelDriftTest extends TestCase
         'get-decisions-id-citations' => DecisionCitations::class,
         'get-decisions-id' => Decision::class,
         'get-decisions-search' => DecisionSearchResult::class,
+        'get-guidance-reference' => Guidance::class,
         'get-norms-reference' => Norm::class,
+        'post-research-rooms' => ResearchRoom::class,
         'get-search' => SearchResult::class,
     ];
 
@@ -104,7 +110,7 @@ final class ModelDriftTest extends TestCase
     {
         $bodies = iterator_to_array(self::goldenBodies());
 
-        $this->assertCount(12 + 9 + 12, $bodies);
+        $this->assertCount(14 + 9 + 14, $bodies);
     }
 
     /**

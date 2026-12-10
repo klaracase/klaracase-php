@@ -6,6 +6,7 @@ namespace Klaracase\Tests\Unit;
 
 use BadMethodCallException;
 use Http\Mock\Client as MockClient;
+use Klaracase\Enum\FacetField;
 use Klaracase\Enum\RunStatus;
 use Klaracase\Enum\Verdict;
 use Klaracase\Exception\ApiException;
@@ -414,5 +415,89 @@ final class ClientTest extends TestCase
         } catch (ValidationException $e) {
             $this->assertSame(['query' => ['too short']], $e->errors);
         }
+    }
+
+    public function testGuidanceGetSendsEncodedPathAndQueryParams(): void
+    {
+        $this->queue(200, $this->example('guidance.show'));
+
+        $guidance = $this->client()->guidance->get('R 4.5 EStR', section: 'R 4.5', maxChars: 10000);
+
+        $this->assertSame('/api/v1/guidance/R%204.5%20EStR', $this->lastRequest()->getUri()->getPath());
+        parse_str($this->lastRequest()->getUri()->getQuery(), $query);
+        $this->assertSame('R 4.5', $query['section']);
+        $this->assertSame('10000', $query['max_chars']);
+        $this->assertSame('01a1af08-3e92-7003-a911-da35965dec12', $guidance->id);
+        $this->assertSame('R 4.5 EStR', $guidance->fundstelle);
+        $this->assertSame('BMF', $guidance->issuer);
+        $this->assertSame('directive', $guidance->guidance_kind);
+        $this->assertSame('R 4.5', $guidance->section?->anchor);
+        $this->assertSame(386, $guidance->text_length);
+    }
+
+    public function testResearchRoomsCreateSendsJsonBody(): void
+    {
+        $this->queue(200, $this->example('research-rooms.store'));
+
+        $room = $this->client()->researchRooms->create(
+            question: 'Wann darf der Vermieter wegen Eigenbedarfs kündigen?',
+            sources: ['VIII ZR 45/19', '§ 573 BGB'],
+            connections: [['from' => 'VIII ZR 45/19', 'to' => '§ 573 BGB', 'kind' => 'applies_norm']],
+            confirmed: false,
+        );
+
+        $this->assertSame('/api/v1/research-rooms', $this->lastRequest()->getUri()->getPath());
+        $this->assertSame('POST', $this->lastRequest()->getMethod());
+        $body = Json::array(json_decode((string) $this->lastRequest()->getBody(), true));
+        $this->assertSame('Wann darf der Vermieter wegen Eigenbedarfs kündigen?', $body['question']);
+        $this->assertSame(['VIII ZR 45/19', '§ 573 BGB'], $body['sources']);
+        $this->assertFalse($body['confirmed']);
+        $this->assertTrue($room->isPreview());
+        $this->assertSame('Beispiel Kanzlei', $room->organization?->name);
+        $this->assertSame(3, $room->counts?->sources_passed);
+        $this->assertSame(0, $room->price?->credits);
+        $this->assertTrue($room->price->covered_by_plan);
+    }
+
+    public function testSearchSendsTypesArrayQuery(): void
+    {
+        $this->queue(200, $this->example('search'));
+
+        $result = $this->client()->search('Datenschutz', types: ['laws', 'guidance']);
+
+        $this->assertSame('/api/v1/search', $this->lastRequest()->getUri()->getPath());
+        $queryString = $this->lastRequest()->getUri()->getQuery();
+        $this->assertStringContainsString('types%5B%5D=laws&types%5B%5D=guidance', $queryString);
+        parse_str($queryString, $query);
+        $this->assertSame(['laws', 'guidance'], $query['types']);
+        $this->assertNotNull($result->sections);
+    }
+
+    public function testNormsGetSendsAsOfQueryParam(): void
+    {
+        $this->queue(200, $this->example('norms.show'));
+
+        $norm = $this->client()->norms->get('§ 535 BGB', asOf: '2020-01-01');
+
+        $this->assertSame('/api/v1/norms/%C2%A7%20535%20BGB', $this->lastRequest()->getUri()->getPath());
+        parse_str($this->lastRequest()->getUri()->getQuery(), $query);
+        $this->assertSame('2020-01-01', $query['as_of']);
+        $this->assertSame('§ 535 BGB', $norm->reference);
+    }
+
+    public function testCorpusFacetsSupportsNewGuidanceFacetFields(): void
+    {
+        $this->queue(200, $this->example('corpus.facets'));
+
+        $this->client()->corpus->facets(FacetField::Issuer);
+        $this->assertSame('/api/v1/corpus/facets/issuer', $this->lastRequest()->getUri()->getPath());
+
+        $this->queue(200, $this->example('corpus.facets'));
+        $this->client()->corpus->facets(FacetField::GuidanceKind);
+        $this->assertSame('/api/v1/corpus/facets/guidance_kind', $this->lastRequest()->getUri()->getPath());
+
+        $this->queue(200, $this->example('corpus.facets'));
+        $this->client()->corpus->facets(FacetField::SubjectArea);
+        $this->assertSame('/api/v1/corpus/facets/subject_area', $this->lastRequest()->getUri()->getPath());
     }
 }

@@ -55,6 +55,8 @@ final class ParametersTest extends TestCase
             'maxPages zero' => [static fn (Klaracase $c) => self::callLoosely($c->decisions, 'searchAll', 'Untreue', 0)],
             'citations maxPages zero' => [static fn (Klaracase $c) => self::callLoosely($c->decisions, 'citationsAll', 'x', 0)],
             'pollInterval zero' => [static fn (Klaracase $c) => $c->citationCheckDocuments->waitUntilReady('d', pollInterval: 0.0)],
+            'researchRooms empty question' => [static fn (Klaracase $c) => $c->researchRooms->create('   ')],
+            'asOf not a date' => [static fn (Klaracase $c) => $c->norms->get('§ 535 BGB', asOf: '2020-02-30')],
         ];
     }
 
@@ -161,5 +163,13 @@ final class ParametersTest extends TestCase
 
         $client->citationChecks->create(text: str_repeat('a', 60), referenceDate: new DateTimeImmutable('2024-02-29'));
         $this->assertSame('2024-02-29', Json::array(json_decode((string) $this->lastRequest()->getBody(), true))['reference_date']);
+
+        $this->queueExample('norms.show');
+        $client->norms->get('§ 535 BGB', asOf: new DateTimeImmutable('2021-05-10'));
+        $this->assertSame('as_of=2021-05-10', $this->lastRequest()->getUri()->getQuery());
+
+        $this->queueExample('corpus.facets');
+        $client->corpus->facets(FacetField::Issuer);
+        $this->assertSame('/api/v1/corpus/facets/issuer', $this->lastRequest()->getUri()->getPath());
     }
 }

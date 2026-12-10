@@ -105,3 +105,24 @@ function describe(KlaracaseThrowable $e): string
 {
     return $e->getMessage();
 }
+
+function guidanceText(Klaracase $client): ?string
+{
+    $guidance = $client->guidance->get('R 4.5 EStR', section: 'R 4.5');
+
+    return $guidance->text;
+}
+
+function researchRoomPreviewCost(Klaracase $client): ?int
+{
+    $room = $client->researchRooms->create('Kündigung wegen Eigenbedarfs', sources: ['VIII ZR 45/19', '§ 573 BGB']);
+
+    return $room->price?->credits;
+}
+
+function searchWithGuidance(Klaracase $client): ?int
+{
+    $result = $client->search('Umsatzsteuer', types: ['guidance', 'laws']);
+
+    return $result->section_totals?->guidance?->candidate_pool;
+}

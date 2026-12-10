@@ -15,4 +15,7 @@ enum FacetField: string
     case Jurisdiction = 'jurisdiction';
     case LawType = 'law_type';
     case CitedNorms = 'cited_norms';
+    case Issuer = 'issuer';
+    case GuidanceKind = 'guidance_kind';
+    case SubjectArea = 'subject_area';
 }

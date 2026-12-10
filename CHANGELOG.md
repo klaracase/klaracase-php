@@ -9,10 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- First version of the Klaracase PHP client (0.1.0), for the Klaracase REST API v1 (API release 0.96.0).
-- All twelve operations: `decisions->search`, `search`, `decisions->get`, `decisions->citations`,
-  `norms->get`, `datapackages->create`, `citationChecks->create` and `->get`,
-  `citationCheckDocuments->upload`, `->get` and `->waitUntilReady`, `corpus->coverage` and `->facets`.
+- New `guidance` and `researchRooms` resources for the Klaracase REST API v1 (API release 0.122.0).
+- All fourteen operations: `decisions->search`, `search`, `decisions->get`, `decisions->citations`,
+  `norms->get`, `guidance->get`, `researchRooms->create`, `datapackages->create`,
+  `citationChecks->create` and `->get`, `citationCheckDocuments->upload`, `->get` and `->waitUntilReady`,
+  `corpus->coverage` and `->facets`.
+
+#### API release 0.122.0 (additive)
+
+- `Guidance` resource (`$client->guidance->get($reference, ...)`): reads German administrative guidance texts (such as BMF letters and Richtlinien like EStR or UStAE) via `GET /guidance/{reference}` with optional `section` and `max_chars` parameters. Answers typed `Guidance` response DTO.
+- `ResearchRooms` resource (`$client->researchRooms->create(...)`): creates or previews research rooms via `POST /research-rooms` with `question`, optional `sources`, `name`, `connections`, `order`, `groups`, `curate`, and `confirmed`. Answers typed `ResearchRoom` response DTO covering both preview and stored shapes.
+- Cross-type search `GET /search`: adds optional `types` parameter (serialized as `types[]=...`, e.g. `laws`, `decisions`, `guidance`) and optional `guidance` section with `GuidanceHit` DTOs.
+- `Norms::get`: adds optional `as_of` date parameter (`YYYY-MM-DD` or `DateTimeInterface`) alongside `jurisdiction`.
+- `Corpus::facets`: adds `issuer`, `guidance_kind`, and `subject_area` to `FacetField` enum for administrative guidance facets.
+- Updated models: `Norm` (`corpus_url`, `statutes`), `NormVersion` (`as_of`, `text_held_from`, `text_held_until`), `Decision` (`fundstelle`, `corpus_url`, `source_url`), `DecisionHit` (`corpus_url`, `source_url`), `LawHit` (`corpus_url`), `Credits` (`included`, `covered_by`, `refinements_left`), and `ArtifactType::ADMIN_GUIDANCE`.
+- Synced fixtures from API contract 0.122.0.
 - One exception class per error status, plus transport, timeout, document, response shape and configuration errors.
 - Retries on HTTP 429 and 503 with backoff, `Retry-After` support and an injectable sleeper and clock.
 - A hook for `Deprecation` and `Sunset` headers.

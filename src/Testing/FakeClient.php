@@ -54,6 +54,8 @@ final class FakeClient implements Client
         $this->citationChecks = $resources->citationChecks;
         $this->citationCheckDocuments = $resources->citationCheckDocuments;
         $this->corpus = $resources->corpus;
+        $this->guidance = $resources->guidance;
+        $this->researchRooms = $resources->researchRooms;
     }
 
     /**

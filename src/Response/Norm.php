@@ -8,7 +8,7 @@ use ArrayAccess;
 use Klaracase\Exception\ResponseShapeException;
 
 /**
- * Answer of GET /norms/{reference}: the current consolidated text of one norm. Costs 1 credit.
+ * Answer of GET /norms/{reference}: the consolidated text of one norm. Costs 0 credits within the daily statute allowance.
  *
  * @implements ArrayAccess<string, mixed>
  */
@@ -34,6 +34,7 @@ final readonly class Norm implements Model, ArrayAccess
     public function __construct(
         public string $reference,
         public ?string $requested_reference = null,
+        public ?string $corpus_url = null,
         public ?Law $law = null,
         public ?NormText $norm = null,
         public ?array $requested_qualifiers = null,
@@ -43,6 +44,7 @@ final readonly class Norm implements Model, ArrayAccess
         public ?string $api_version = null,
         public ?string $changelog_url = null,
         public ?Credits $credits = null,
+        public ?StatuteAllowance $statutes = null,
         public ?array $ignored_parameters = null,
         public ResponseMeta $meta = new ResponseMeta(200, null, 0.0),
         public array $extra = [],
@@ -64,6 +66,7 @@ final readonly class Norm implements Model, ArrayAccess
         return new self(
             reference: $reference,
             requested_reference: $r->string('requested_reference'),
+            corpus_url: $r->string('corpus_url'),
             law: $r->object('law', Law::class),
             norm: $r->object('norm', NormText::class),
             requested_qualifiers: $r->listOf('requested_qualifiers', Qualifier::class),
@@ -73,6 +76,7 @@ final readonly class Norm implements Model, ArrayAccess
             api_version: $r->string('api_version'),
             changelog_url: $r->string('changelog_url'),
             credits: $r->object('credits', Credits::class),
+            statutes: $r->object('statutes', StatuteAllowance::class),
             ignored_parameters: $r->map('ignored_parameters'),
             meta: $meta ?? new ResponseMeta(200, null, 0.0),
             extra: $r->rest(),
