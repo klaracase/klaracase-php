@@ -7,11 +7,15 @@ namespace Klaracase\Exception;
 use Throwable;
 
 /**
- * HTTP 429. `rate_limited` is retried by the client; a wait above 30 seconds and `volume_cap` are raised at once.
- * For `volume_cap` read `$extra['unit']`, `$extra['cap']` and `$extra['resets_at']`.
+ * HTTP 429. `rate_limited` is retried by the client; a wait above 30 seconds, `volume_cap` and `statute_cap` are raised at once.
+ * For `volume_cap` read `$extra['unit']`, `$extra['cap']` and `$extra['resets_at']`;
+ * for `statute_cap` read `$extra['scope']`, `$extra['cap']` and `$extra['resets_at']`.
  */
 final class RateLimitException extends KlaracaseException
 {
+    public const CODE_VOLUME_CAP = 'volume_cap';
+
+    public const CODE_STATUTE_CAP = 'statute_cap';
     /** Seconds to wait, from the body member, else from the Retry-After header. */
     public readonly ?int $retryAfterSeconds;
 

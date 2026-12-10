@@ -128,7 +128,7 @@ final class HttpTransport implements Transport
             }
 
             $error = ErrorFactory::fromResponse($response, $raw);
-            if (($status === 429 || $status === 503) && $attempt < $maxRetries) {
+            if ($error->isRetryable() && ($status === 429 || $status === 503) && $attempt < $maxRetries) {
                 $wait = self::statedWait($error, $response);
                 if ($wait === null) {
                     $wait = self::backoff($attempt);

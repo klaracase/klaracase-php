@@ -281,4 +281,38 @@ final class ErrorsTest extends TestCase
         }
         $this->assertInstanceOf(ConfigurationException::class, $caught);
     }
+
+    public function testStatuteCapIsNeverRetriedEvenWithShortRetryAfter(): void
+    {
+        $body = json_encode([
+            'type' => 'https://klaracase.de/docs/api/errors#statute_cap',
+            'title' => 'Daily statute allowance reached',
+            'status' => 429,
+            'detail' => 'The daily statute allowance is used up.',
+            'code' => RateLimitException::CODE_STATUTE_CAP,
+            'scope' => 'user',
+            'cap' => 60,
+            'resets_at' => '2026-12-11T00:00:00+01:00',
+            'retry_after_seconds' => 1,
+        ], JSON_THROW_ON_ERROR);
+
+        $this->mock->addResponse(
+            $this->psr17->createResponse(429)
+                ->withHeader('Content-Type', 'application/problem+json')
+                ->withHeader('Retry-After', '1')
+                ->withBody($this->psr17->createStream($body)),
+        );
+
+        try {
+            $this->factoryOverMock()->withMaxRetries(3)->make()->norms->get('§ 535 BGB');
+            $this->fail('expected RateLimitException');
+        } catch (RateLimitException $e) {
+            $this->assertSame(429, $e->status);
+            $this->assertSame(RateLimitException::CODE_STATUTE_CAP, $e->errorCode);
+            $this->assertFalse($e->isRetryable());
+            $this->assertSame(60, $e->cap);
+            $this->assertSame('2026-12-11T00:00:00+01:00', $e->resetsAt);
+            $this->assertCount(1, $this->mock->getRequests());
+        }
+    }
 }

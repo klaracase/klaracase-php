@@ -65,13 +65,13 @@ class KlaracaseException extends RuntimeException implements KlaracaseThrowable
     }
 
     /**
-     * Whether trying the same call again later can succeed: a rate limit that is not the daily volume cap,
+     * Whether trying the same call again later can succeed: a rate limit that is not the daily volume or statute cap,
      * a 503, and a failure to reach the API. Everything else (402, 4xx, document errors) repeats the same answer.
      */
     public function isRetryable(): bool
     {
         if ($this->status === 429) {
-            return $this->errorCode !== 'volume_cap';
+            return ! in_array($this->errorCode, [RateLimitException::CODE_VOLUME_CAP, RateLimitException::CODE_STATUTE_CAP], true);
         }
 
         return $this->status === 503;

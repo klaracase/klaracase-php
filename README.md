@@ -592,7 +592,7 @@ The `User-Agent` is `klaracase-php/0.1.0 PHP/<version>`.
 
 ## Versioning
 
-This SDK is 0.x and tracks API release 0.96.0. In 0.x a minor version may change the public surface; a patch version
+This SDK is 0.x and tracks API release 0.122.0. In 0.x a minor version may change the public surface; a patch version
 only fixes bugs. After 1.0 the package follows semantic versioning. Every change is listed in
 [CHANGELOG.md](CHANGELOG.md). All Klaracase SDKs bump together when the API contract changes.
 
