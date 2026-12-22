@@ -17,6 +17,8 @@ use Klaracase\Response\Guidance;
 use Klaracase\Response\Norm;
 use Klaracase\Response\ResearchRoom;
 use Klaracase\Response\SearchResult;
+use Klaracase\Response\TatbestandskatalogEntryResult;
+use Klaracase\Response\TatbestandskatalogSearchResult;
 
 /**
  * Ready-made answers for `FakeClient`: the example bodies of the API documentation, as response objects, and a
@@ -47,6 +49,11 @@ final class Fixtures
     public static function norm(): Norm
     {
         return Norm::fromArray(self::body('norms.show'));
+    }
+
+    public static function normTreaty(): Norm
+    {
+        return Norm::fromArray(self::body('norms.show.treaty'));
     }
 
     public static function datapackage(): Datapackage
@@ -96,6 +103,16 @@ final class Fixtures
     public static function researchRoom(): ResearchRoom
     {
         return ResearchRoom::fromArray(self::body('research-rooms.store'));
+    }
+
+    public static function tatbestandskatalogSearch(): TatbestandskatalogSearchResult
+    {
+        return TatbestandskatalogSearchResult::fromArray(self::body('reference-values.tatbestandskatalog'));
+    }
+
+    public static function tatbestandskatalogEntry(): TatbestandskatalogEntryResult
+    {
+        return TatbestandskatalogEntryResult::fromArray(self::body('reference-values.tatbestandskatalog.show'));
     }
 
     /**

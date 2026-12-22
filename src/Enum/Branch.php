@@ -15,6 +15,7 @@ enum Branch: string
     case Arbeit = 'arbeit';
     case Finanz = 'finanz';
     case Verfassung = 'verfassung';
+    /** Covers the Bundespatentgericht and the EPO Boards of Appeal; BGH patent decisions sit under `ordentlich`. */
     case Patent = 'patent';
     case Unbekannt = 'unbekannt';
 

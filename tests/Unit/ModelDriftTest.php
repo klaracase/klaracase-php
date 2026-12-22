@@ -21,6 +21,8 @@ use Klaracase\Response\Norm;
 use Klaracase\Response\Reader;
 use Klaracase\Response\ResearchRoom;
 use Klaracase\Response\SearchResult;
+use Klaracase\Response\TatbestandskatalogEntryResult;
+use Klaracase\Response\TatbestandskatalogSearchResult;
 use Klaracase\Response\Wire;
 use Klaracase\Tests\Support\DriftGuard;
 use Klaracase\Tests\Support\Json;
@@ -48,6 +50,8 @@ final class ModelDriftTest extends TestCase
         'documents' => CitationCheckDocument::class,
         'guidance' => Guidance::class,
         'norms' => Norm::class,
+        'reference-values.tatbestandskatalog.show' => TatbestandskatalogEntryResult::class,
+        'reference-values.tatbestandskatalog' => TatbestandskatalogSearchResult::class,
         'research-rooms' => ResearchRoom::class,
         'search' => SearchResult::class,
         'post-citation-check-documents' => CitationCheckDocument::class,
@@ -62,6 +66,8 @@ final class ModelDriftTest extends TestCase
         'get-decisions-search' => DecisionSearchResult::class,
         'get-guidance-reference' => Guidance::class,
         'get-norms-reference' => Norm::class,
+        'get-reference-values-tatbestandskatalog-tbnr' => TatbestandskatalogEntryResult::class,
+        'get-reference-values-tatbestandskatalog' => TatbestandskatalogSearchResult::class,
         'post-research-rooms' => ResearchRoom::class,
         'get-search' => SearchResult::class,
     ];
@@ -110,7 +116,7 @@ final class ModelDriftTest extends TestCase
     {
         $bodies = iterator_to_array(self::goldenBodies());
 
-        $this->assertCount(14 + 9 + 14, $bodies);
+        $this->assertCount(17 + 9 + 16, $bodies);
     }
 
     /**
@@ -266,6 +272,75 @@ final class ModelDriftTest extends TestCase
         $this->expectException(\Klaracase\Exception\ResponseShapeException::class);
 
         Decision::fromArray(['aktenzeichen' => 'VIII ZR 1/20']);
+    }
+
+    public function testTreatyNormModelsEveryNestedKeyWithZeroExtras(): void
+    {
+        $body = (string) file_get_contents(self::FIXTURES . '/examples/norms.show.treaty.json');
+        $norm = Norm::fromArray(Json::array(json_decode($body, true, 512, JSON_THROW_ON_ERROR)));
+
+        $this->assertSame([], DriftGuard::extras($norm));
+        $this->assertTrue(DriftGuard::jsonRoundTrips($norm, $body));
+        $this->assertSame('§ 4 GlüStV 2021', $norm->reference);
+        $this->assertSame('GlüStV', $norm->law?->source_abbreviation);
+        $this->assertSame('LAND', $norm->law->law_level);
+        $this->assertSame('glustv/2021/§4', $norm->treaty?->key);
+        $this->assertSame('glustv/2021/§4/2021-07-01', $norm->treaty->version_key);
+        $this->assertSame('GlüStV', $norm->treaty->work?->abbreviation);
+        $this->assertSame('2021', $norm->treaty->edition?->key);
+        $this->assertCount(16, $norm->treaty->edition->lands ?? []);
+        $this->assertCount(2, $norm->treaty->edition->related_instruments ?? []);
+        $this->assertSame('SH', $norm->treaty->served_copy?->state_code);
+        $this->assertSame('reference_land', $norm->treaty->served_copy->pinned_as);
+        $this->assertFalse($norm->treaty->wording_uncertain);
+        $this->assertSame(299, $norm->statutes?->remaining);
+    }
+
+    public function testCoverageRangeKeepsDeprecatedEmptySourcesAndNote(): void
+    {
+        foreach (['/examples/corpus.coverage.json', '/conformance/bodies/corpus.coverage.not_metered.json'] as $file) {
+            $body = (string) file_get_contents(self::FIXTURES . $file);
+            $coverage = CorpusCoverage::fromArray(Json::array(json_decode($body, true, 512, JSON_THROW_ON_ERROR)));
+
+            $this->assertSame([], DriftGuard::extras($coverage));
+            $this->assertNotEmpty($coverage->coverage_ranges?->ranges);
+            $range = $coverage->coverage_ranges->ranges[0];
+            /** @phpstan-ignore property.deprecated */
+            $this->assertSame([], $range->sources);
+            /** @phpstan-ignore property.deprecated */
+            $this->assertSame('', $range->note);
+        }
+    }
+
+    public function testTatbestandskatalogAndTreatyPreserveExtraNullsAndDecimalFine(): void
+    {
+        $searchBody = Json::decodeFile(self::FIXTURES . '/examples/reference-values.tatbestandskatalog.json');
+        $entries = Json::array($searchBody['entries']);
+        $entry = Json::array($entries[0]);
+        $entry['regelsatz_eur'] = 55.5;
+        $entry['future_entry_key'] = 'v2';
+        $searchBody['entries'] = [$entry];
+        $searchBody['future_top_key'] = true;
+
+        $search = TatbestandskatalogSearchResult::fromArray($searchBody);
+
+        $this->assertSame(55.5, $search->entries[0]->regelsatz_eur ?? null);
+        $this->assertSame(['future_entry_key' => 'v2'], $search->entries[0]->extra ?? null);
+        $this->assertContains('table', $search->entries[0]->nulls ?? []);
+        $this->assertContains('valid_to', $search->entries[0]->nulls ?? []);
+        $this->assertSame(['future_top_key' => true], $search->extra);
+        $this->assertTrue(DriftGuard::jsonRoundTrips($search, json_encode($searchBody, JSON_THROW_ON_ERROR)));
+
+        $treatyBody = Json::decodeFile(self::FIXTURES . '/examples/norms.show.treaty.json');
+        $treaty = Json::array($treatyBody['treaty']);
+        $treaty['future_treaty_key'] = ['nested' => 1];
+        $treatyBody['treaty'] = $treaty;
+
+        $norm = Norm::fromArray($treatyBody);
+
+        $this->assertSame(['future_treaty_key' => ['nested' => 1]], $norm->treaty?->extra);
+        $this->assertContains('wording_note', $norm->treaty->nulls);
+        $this->assertTrue(DriftGuard::jsonRoundTrips($norm, json_encode($treatyBody, JSON_THROW_ON_ERROR)));
     }
 }
 

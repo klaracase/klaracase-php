@@ -77,6 +77,28 @@ final class FakeClientTest extends TestCase
             && ($r->json['question'] ?? null) === 'Eigenbedarf');
     }
 
+    public function testReferenceValuesCanBeCalledOnFakeClient(): void
+    {
+        $fake = new FakeClient();
+        $fake->queue(Fixtures::tatbestandskatalogSearch());
+        $fake->queue(Fixtures::tatbestandskatalogEntry());
+
+        $search = $fake->referenceValues()->searchTatbestandskatalog(query: 'Rotlicht', limit: 10);
+        $this->assertSame('137618', $search->entries[0]->tbnr ?? null);
+
+        $entry = $fake->referenceValues->getTatbestandskatalog('137618', asOf: '2026-12-16');
+        $this->assertSame(200, $entry->entry?->regelsatz_eur);
+
+        $fake->assertSentCount(2);
+        $fake->assertSent(static fn (RecordedRequest $r): bool => $r->method === 'GET'
+            && $r->path === '/reference-values/tatbestandskatalog'
+            && $r->query['query'] === 'Rotlicht'
+            && $r->query['limit'] === 10);
+        $fake->assertSent(static fn (RecordedRequest $r): bool => $r->method === 'GET'
+            && $r->path === '/reference-values/tatbestandskatalog/137618'
+            && $r->query['as_of'] === '2026-12-16');
+    }
+
     public function testAFailedAssertionFailsTheTest(): void
     {
         $fake = new FakeClient();
@@ -152,12 +174,13 @@ final class FakeClientTest extends TestCase
     {
         $fixtures = [
             Fixtures::decisionSearch(), Fixtures::search(), Fixtures::decision(), Fixtures::decisionCitations(), Fixtures::norm(),
-            Fixtures::datapackage(), Fixtures::citationCheck(), Fixtures::citationCheckDocument(), Fixtures::citationCheckDocumentUploaded(),
-            Fixtures::corpusCoverage(), Fixtures::corpusFacets(),
+            Fixtures::normTreaty(), Fixtures::datapackage(), Fixtures::citationCheck(), Fixtures::citationCheckDocument(),
+            Fixtures::citationCheckDocumentUploaded(), Fixtures::corpusCoverage(), Fixtures::corpusFacets(),
             Fixtures::guidance(), Fixtures::researchRoom(),
+            Fixtures::tatbestandskatalogSearch(), Fixtures::tatbestandskatalogEntry(),
         ];
 
-        $this->assertCount(13, $fixtures);
+        $this->assertCount(16, $fixtures);
     }
 
     public function testAFixtureMirrorsTheExampleFolderOfTheTests(): void
@@ -169,6 +192,6 @@ final class FakeClientTest extends TestCase
         }
         $mirrored = glob(__DIR__ . '/../../src/Testing/examples/*.json');
         $this->assertNotFalse($mirrored);
-        $this->assertCount(14, $mirrored);
+        $this->assertCount(17, $mirrored);
     }
 }

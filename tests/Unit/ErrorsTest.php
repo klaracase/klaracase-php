@@ -15,6 +15,7 @@ use Klaracase\Exception\RateLimitException;
 use Klaracase\Exception\ServiceUnavailableException;
 use Klaracase\Exception\TokenLimitReachedException;
 use Klaracase\Exception\TransportException;
+use Klaracase\Exception\ValidationException;
 use Klaracase\Http\ErrorFactory;
 use Klaracase\Testing\Fixtures;
 use Klaracase\Tests\Support\NetworkFailure;
@@ -314,5 +315,60 @@ final class ErrorsTest extends TestCase
             $this->assertSame('2026-12-11T00:00:00+01:00', $e->resetsAt);
             $this->assertCount(1, $this->mock->getRequests());
         }
+    }
+
+    public function testEditionNotInForceIsNonRetryableValidationException(): void
+    {
+        $body = json_encode([
+            'type' => 'https://klaracase.de/docs/api/errors#edition_not_in_force',
+            'title' => 'Unprocessable Content',
+            'status' => 422,
+            'detail' => 'Edition GlüStV 2021 was not in force on 2020-01-01.',
+            'code' => ValidationException::CODE_EDITION_NOT_IN_FORCE,
+            'requested_reference' => '§ 4 GlüStV 2021',
+        ], JSON_THROW_ON_ERROR);
+
+        $this->queueJson(422, $body);
+
+        try {
+            $this->factoryOverMock()->withMaxRetries(3)->make()->norms->get('§ 4 GlüStV 2021', asOf: '2020-01-01');
+            $this->fail('expected ValidationException');
+        } catch (ValidationException $e) {
+            $this->assertSame(422, $e->status);
+            $this->assertSame(ValidationException::CODE_EDITION_NOT_IN_FORCE, $e->errorCode);
+            $this->assertFalse($e->isRetryable());
+            $this->assertSame('§ 4 GlüStV 2021', $e->extra['requested_reference']);
+            $this->assertCount(1, $this->mock->getRequests());
+        }
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function treatyNotFoundDetailCodes(): array
+    {
+        return [
+            'edition_unknown' => [NotFoundException::DETAIL_EDITION_UNKNOWN],
+            'treaty_copy_unavailable' => [NotFoundException::DETAIL_TREATY_COPY_UNAVAILABLE],
+            'treaty_version_not_held' => [NotFoundException::DETAIL_TREATY_VERSION_NOT_HELD],
+        ];
+    }
+
+    #[DataProvider('treatyNotFoundDetailCodes')]
+    public function testTreatyNotFoundCarriesDetailCode(string $detailCode): void
+    {
+        $body = json_encode(Fixtures::problem(404, 'not_found', [
+            'detail_code' => $detailCode,
+            'requested_reference' => '§ 4 GlüStV 2099',
+        ]), JSON_THROW_ON_ERROR);
+
+        $error = $this->failure(404, $body);
+
+        $this->assertInstanceOf(NotFoundException::class, $error);
+        $this->assertSame(404, $error->status);
+        $this->assertSame('not_found', $error->errorCode);
+        $this->assertSame($detailCode, $error->detailCode);
+        $this->assertSame($detailCode, $error->extra['detail_code']);
+        $this->assertFalse($error->isRetryable());
     }
 }

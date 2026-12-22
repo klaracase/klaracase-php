@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+#### API release 0.125.0
+
+- `ReferenceValues` resource (`$client->referenceValues->searchTatbestandskatalog(...)` and `$client->referenceValues->getTatbestandskatalog($tbnr, ...)`): searches and reads KBA Bundeseinheitlicher Tatbestandskatalog (BT-KAT-OWI) entries via `GET /reference-values/tatbestandskatalog` and `GET /reference-values/tatbestandskatalog/{tbnr}` (0 credits). Answers typed `TatbestandskatalogSearchResult`, `TatbestandskatalogEntryResult`, `TatbestandskatalogEntry`, `TatbestandskatalogSource`, and `TatbestandskatalogFilters` DTOs with full `extra` and `nulls` preservation.
+- Interstate treaties (Staatsverträge) on `GET /norms/{reference}`: `Norm::$treaty` (`?NormTreaty`) and nested DTOs (`NormTreatyWork`, `NormTreatyEdition`, `NormTreatyInstrument`, `NormTreatyStand`, `NormTreatyRelatedInstrument`, `NormTreatyLand`, `NormTreatyVersion`, `NormTreatyOtherEdition`, `NormTreatyServedCopy`) modeling every field of `norms.show.treaty.json`.
+- Treaty error mapping: `ValidationException::CODE_EDITION_NOT_IN_FORCE` (`edition_not_in_force`, HTTP 422, non-retryable) and `NotFoundException::$detailCode` with constants for norm and treaty `not_found` detail codes (`statute_unknown`, `section_unknown`, `state_law_out_of_scope`, `edition_unknown`, `treaty_copy_unavailable`, `treaty_version_not_held`).
+- Widened `Statute` enum for `cited_statutes` (up to 8 statutes per search, keeping open string support): adds `FeV`, `StVZO`, `FZV`, `PflVG`, `BKatV`, and `KfzPflVV`.
+- Updated `Branch::Patent` docblock to document coverage of the Bundespatentgericht and the EPO Boards of Appeal.
+- Added `Fixtures::normTreaty()`, `Fixtures::tatbestandskatalogSearch()`, and `Fixtures::tatbestandskatalogEntry()`, and synced fixtures, contract snapshots, and `corpus.coverage.not_metered.json` from API contract 0.125.0.
+
 #### API release 0.122.0
 
 - `Guidance` resource (`$client->guidance->get($reference, ...)`): reads German administrative guidance texts (such as BMF letters and Richtlinien like EStR or UStAE) via `GET /guidance/{reference}` with optional `section` and `max_chars` parameters. Answers typed `Guidance` response DTO.
@@ -88,6 +97,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tooling: `phpstan-strict-rules`, `phpstan-phpunit` and `phpstan-deprecation-rules`; PHPUnit in random order with
   strictness flags; `.gitattributes` with `export-ignore`; CI runs `composer validate --strict`, `composer audit`, a
   `--prefer-lowest` job and a concurrency group; a `composer check` script.
+
+### Deprecated
+
+- `CoverageRange::$sources` and `CoverageRange::$note` are marked `@deprecated Always empty since API 0.125.0.` in PHPDoc; both properties and their types remain intact.
 
 ### Docs
 

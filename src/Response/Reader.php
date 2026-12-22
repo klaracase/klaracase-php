@@ -39,6 +39,13 @@ final class Reader
         return is_int($value) ? $this->use($key, $value) : null;
     }
 
+    public function number(string $key): int|float|null
+    {
+        $value = $this->raw($key);
+
+        return is_int($value) || is_float($value) ? $this->use($key, $value) : null;
+    }
+
     public function bool(string $key): ?bool
     {
         $value = $this->raw($key);

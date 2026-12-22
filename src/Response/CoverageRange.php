@@ -22,9 +22,11 @@ final readonly class CoverageRange implements Model
         public ?string $label = null,
         public ?string $from = null,
         public ?string $until = null,
+        /** @deprecated Always empty since API 0.125.0. */
         public ?array $sources = null,
         public ?bool $exhaustive = null,
         public ?bool $ocr = null,
+        /** @deprecated Always empty since API 0.125.0. */
         public ?string $note = null,
         public ?string $holdings_earliest = null,
         public array $extra = [],

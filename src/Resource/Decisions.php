@@ -39,10 +39,10 @@ final class Decisions extends AbstractResource
      *
      * @param non-empty-string $query 2 to 500 characters, German legal-concept phrasing. Longer input is rejected, not cut.
      * @param string|null $court Court name, for example `BGH`. The values are in `corpus->facets('court_name')`.
-     * @param Branch|string|null $branch Court branch: ordentlich, verwaltung, sozial, arbeit, finanz, verfassung, patent or unbekannt. It names the court jurisdiction, not the legal subject area.
+     * @param Branch|string|null $branch Court branch: ordentlich, verwaltung, sozial, arbeit, finanz, verfassung, patent (Bundespatentgericht and EPO Boards of Appeal) or unbekannt. It names the court jurisdiction, not the legal subject area.
      * @param DocumentType|string|null $documentType Urteil, Beschluss, Verfügung, Sonstige, Gerichtsbescheid or Schlussanträge.
      * @param string|null $citedNorm Decisions whose Normenkette cites this statute. One canonical token, for example `§ 906 BGB`; subdivisions nest.
-     * @param list<Statute|string>|null $citedStatutes Any section of these statutes, for example `[Statute::StGB, 'StPO']`.
+     * @param list<Statute|string>|null $citedStatutes Any section of these statutes (up to 8 statutes), for example `[Statute::StGB, 'StPO']`.
      * @param DateTimeInterface|string|null $dateFrom Earliest decision date, inclusive, `YYYY-MM-DD`.
      * @param DateTimeInterface|string|null $dateTo Latest decision date, inclusive, `YYYY-MM-DD`, not earlier than `$dateFrom`.
      * @param Mode|string|null $mode keyword, semantic or hybrid. Hybrid is the server default.
@@ -105,7 +105,7 @@ final class Decisions extends AbstractResource
      * @param Branch|string|null $branch Court branch.
      * @param DocumentType|string|null $documentType Urteil, Beschluss, Verfügung, Sonstige, Gerichtsbescheid or Schlussanträge.
      * @param string|null $citedNorm One canonical statute token, for example `§ 906 BGB`.
-     * @param list<Statute|string>|null $citedStatutes Any section of these statutes.
+     * @param list<Statute|string>|null $citedStatutes Any section of these statutes (up to 8 statutes).
      * @param DateTimeInterface|string|null $dateFrom Earliest decision date, `YYYY-MM-DD`.
      * @param DateTimeInterface|string|null $dateTo Latest decision date, `YYYY-MM-DD`.
      * @param Mode|string|null $mode keyword, semantic or hybrid.

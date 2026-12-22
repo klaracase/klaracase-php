@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Klaracase\Tests\Unit;
 
 use BadMethodCallException;
+use DateTimeImmutable;
 use Http\Mock\Client as MockClient;
 use Klaracase\Enum\FacetField;
 use Klaracase\Enum\RunStatus;
@@ -499,5 +500,108 @@ final class ClientTest extends TestCase
         $this->queue(200, $this->example('corpus.facets'));
         $this->client()->corpus->facets(FacetField::SubjectArea);
         $this->assertSame('/api/v1/corpus/facets/subject_area', $this->lastRequest()->getUri()->getPath());
+    }
+
+    public function testReferenceValuesSearchTatbestandskatalogSendsQueryParams(): void
+    {
+        $this->queue(200, $this->example('reference-values.tatbestandskatalog'));
+
+        $result = $this->client()->referenceValues->searchTatbestandskatalog(
+            query: 'Rotlicht',
+            asOf: new DateTimeImmutable('2026-12-16'),
+            limit: 10,
+        );
+
+        $this->assertSame('GET', $this->lastRequest()->getMethod());
+        $this->assertSame('/api/v1/reference-values/tatbestandskatalog', $this->lastRequest()->getUri()->getPath());
+        parse_str($this->lastRequest()->getUri()->getQuery(), $query);
+        $this->assertSame([
+            'query' => 'Rotlicht',
+            'as_of' => '2026-12-16',
+            'limit' => '10',
+        ], $query);
+        $this->assertSame(1, $result->total_returned);
+        $this->assertFalse($result->has_more);
+        $this->assertSame('2026-12-16', $result->as_of);
+        $this->assertSame('Rotlicht', $result->filters_applied?->query);
+        $this->assertSame(10, $result->filters_applied->limit);
+        $this->assertSame('15.1 Auflage', $result->source?->edition);
+        $this->assertNotEmpty($result->entries);
+        $entry = $result->entries[0];
+        $this->assertSame('137618', $entry->tbnr);
+        $this->assertSame(200, $entry->regelsatz_eur);
+        $this->assertSame('EUR', $entry->unit);
+        $this->assertSame('2', $entry->points);
+        $this->assertSame('1 Monat', $entry->driving_ban);
+        $this->assertSame('A', $entry->probation_category);
+        $this->assertSame('132.3', $entry->bkat);
+        $this->assertSame(0, $result->credits?->cost);
+    }
+
+    public function testReferenceValuesSearchTatbestandskatalogByTbnr(): void
+    {
+        $this->queue(200, $this->example('reference-values.tatbestandskatalog'));
+
+        $this->client()->referenceValues->searchTatbestandskatalog(tbnr: '137618');
+
+        $this->assertSame('/api/v1/reference-values/tatbestandskatalog', $this->lastRequest()->getUri()->getPath());
+        parse_str($this->lastRequest()->getUri()->getQuery(), $query);
+        $this->assertSame(['tbnr' => '137618'], $query);
+    }
+
+    public function testReferenceValuesGetTatbestandskatalogEncodesSegmentAndAsOf(): void
+    {
+        $this->queue(200, $this->example('reference-values.tatbestandskatalog.show'));
+
+        $result = $this->client()->referenceValues->getTatbestandskatalog('137618/1', asOf: '2026-12-16');
+
+        $this->assertSame('GET', $this->lastRequest()->getMethod());
+        $this->assertSame('/api/v1/reference-values/tatbestandskatalog/137618%2F1', $this->lastRequest()->getUri()->getPath());
+        parse_str($this->lastRequest()->getUri()->getQuery(), $query);
+        $this->assertSame(['as_of' => '2026-12-16'], $query);
+        $this->assertSame('137618', $result->entry?->tbnr);
+        $this->assertSame(200, $result->entry->regelsatz_eur);
+        $this->assertSame('Kraftfahrt-Bundesamt (KBA)', $result->source?->name);
+        $this->assertSame('2026-12-16', $result->as_of);
+    }
+
+    public function testNormsGetParsesInterstateTreatyDisclosureBlock(): void
+    {
+        $this->queue(200, $this->example('norms.show.treaty'));
+
+        $norm = $this->client()->norms->get('§ 4 GlüStV 2021', asOf: '2026-10-05');
+
+        $this->assertSame('/api/v1/norms/%C2%A7%204%20Gl%C3%BCStV%202021', $this->lastRequest()->getUri()->getPath());
+        parse_str($this->lastRequest()->getUri()->getQuery(), $query);
+        $this->assertSame(['as_of' => '2026-10-05'], $query);
+        $this->assertSame('§ 4 GlüStV 2021', $norm->reference);
+        $this->assertSame('DE-SH', $norm->law?->jurisdiction);
+        $this->assertSame('LAND', $norm->law->law_level);
+        $this->assertSame('GlüStV', $norm->law->source_abbreviation);
+        $this->assertSame('glustv/2021/§4', $norm->treaty?->key);
+        $this->assertSame('citation', $norm->treaty->edition_selected_by);
+        $this->assertSame('2026-10-05', $norm->treaty->date_used);
+        $this->assertSame('2021-07-01', $norm->treaty->version?->from);
+        $this->assertNull($norm->treaty->version->until);
+        $this->assertSame('2012', $norm->treaty->other_editions[0]->edition ?? null);
+        $this->assertTrue($norm->treaty->other_editions[0]->holds_provision ?? false);
+        $this->assertSame('SH', $norm->treaty->served_copy?->state_code);
+        $this->assertSame('unofficial_consolidated_reading', $norm->treaty->reading);
+        $this->assertSame('2023-01-01', $norm->treaty->edition?->stand?->in_force_from);
+        $this->assertSame('BB', $norm->treaty->edition->lands[0]->state_code ?? null);
+    }
+
+    public function testCorpusCoverageReturnsEmptyDeprecatedSourcesAndNote(): void
+    {
+        $this->queue(200, $this->example('corpus.coverage'));
+
+        $coverage = $this->client()->corpus->coverage();
+
+        $this->assertNotEmpty($coverage->coverage_ranges?->ranges);
+        $range = $coverage->coverage_ranges->ranges[0];
+        /** @phpstan-ignore property.deprecated */
+        $this->assertSame([], $range->sources);
+        /** @phpstan-ignore property.deprecated */
+        $this->assertSame('', $range->note);
     }
 }

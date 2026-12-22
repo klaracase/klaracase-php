@@ -17,6 +17,7 @@ use Klaracase\Resource\Datapackages;
 use Klaracase\Resource\Decisions;
 use Klaracase\Resource\Guidance;
 use Klaracase\Resource\Norms;
+use Klaracase\Resource\ReferenceValues;
 use Klaracase\Resource\ResearchRooms;
 use Klaracase\Response\SearchResult;
 
@@ -46,19 +47,21 @@ interface Client
 
     public function researchRooms(): ResearchRooms;
 
+    public function referenceValues(): ReferenceValues;
+
     /**
      * Search statutes and decisions together. Costs 1 credit.
      *
      * @param non-empty-string $query 2 to 500 characters, German legal-concept phrasing. Longer input is rejected, not cut.
      * @param string|null $jurisdiction DE, EU (EU law and the Treaties) or XI (international). Narrows the laws section only.
      * @param string|null $court Court name filter on the decisions section, canonical short form, for example `BGH`.
-     * @param Branch|string|null $branch Court branch: ordentlich, verwaltung, sozial, arbeit, finanz, verfassung, patent or unbekannt. It names the court jurisdiction, not the legal subject area.
+     * @param Branch|string|null $branch Court branch: ordentlich, verwaltung, sozial, arbeit, finanz, verfassung, patent (Bundespatentgericht and EPO Boards of Appeal) or unbekannt. It names the court jurisdiction, not the legal subject area.
      * @param DateTimeInterface|string|null $dateFrom Earliest decision date, inclusive, `YYYY-MM-DD`.
      * @param DateTimeInterface|string|null $dateTo Latest decision date, inclusive, `YYYY-MM-DD`, not earlier than `$dateFrom`.
      * @param Mode|string|null $mode keyword, semantic or hybrid. Hybrid is the server default.
      * @param DocumentType|string|null $documentType Restrict the decisions section to one document type: Urteil, Beschluss, Verfügung, Sonstige, Gerichtsbescheid or Schlussanträge.
      * @param string|null $citedNorm Decisions whose Normenkette cites this statute. One canonical token, for example `§ 906 BGB`.
-     * @param list<Statute|string>|null $citedStatutes Any section of these statutes, for example `[Statute::StGB, 'StPO']`.
+     * @param list<Statute|string>|null $citedStatutes Any section of these statutes (up to 8 statutes), for example `[Statute::StGB, 'StPO']`.
      * @param int<1, 10>|null $limit Results per section. The default is 5 and the cap is 10.
      * @param bool|null $bridge Whether the server may add curated legal-register terms to the query (the default is true).
      * @param list<string>|null $types Sections to search: laws, decisions, guidance. Default all three.

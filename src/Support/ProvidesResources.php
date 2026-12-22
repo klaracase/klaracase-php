@@ -19,6 +19,7 @@ use Klaracase\Resource\Decisions;
 use Klaracase\Resource\Guidance;
 use Klaracase\Resource\Norms;
 use Klaracase\Resource\Params;
+use Klaracase\Resource\ReferenceValues;
 use Klaracase\Resource\ResearchRooms;
 use Klaracase\Response\SearchResult;
 
@@ -44,6 +45,8 @@ trait ProvidesResources
     public readonly Guidance $guidance;
 
     public readonly ResearchRooms $researchRooms;
+
+    public readonly ReferenceValues $referenceValues;
 
     private readonly Transport $apiTransport;
 
@@ -85,6 +88,11 @@ trait ProvidesResources
     public function researchRooms(): ResearchRooms
     {
         return $this->researchRooms;
+    }
+
+    public function referenceValues(): ReferenceValues
+    {
+        return $this->referenceValues;
     }
 
     /**

@@ -8,9 +8,16 @@ use Throwable;
 
 /**
  * HTTP 422, or a client-side refusal before any request (`errorCode` is `client_validation`, `status` is null).
+ * Never retried.
+ *
+ * Operation codes include `validation_failed`, `ambiguous_aktenzeichen`, `invalid_reference`,
+ * `range_not_supported`, `historical_version_unavailable`, and `edition_not_in_force` (a named interstate treaty
+ * edition whose in-force period disagrees with `as_of`).
  */
 final class ValidationException extends KlaracaseException
 {
+    public const CODE_EDITION_NOT_IN_FORCE = 'edition_not_in_force';
+
     /** @var array<string, list<string>> Field name to messages, from the `errors` member. */
     public readonly array $errors;
 

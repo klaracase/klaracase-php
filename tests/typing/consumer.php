@@ -12,12 +12,15 @@ namespace Klaracase\Tests\Typing;
 
 use Klaracase\Client;
 use Klaracase\Enum\Branch;
+use Klaracase\Enum\Statute;
 use Klaracase\Enum\Verdict;
 use Klaracase\Exception\InsufficientCreditsException;
 use Klaracase\Exception\KlaracaseException;
 use Klaracase\Exception\KlaracaseThrowable;
+use Klaracase\Exception\NotFoundException;
 use Klaracase\Exception\RateLimitException;
 use Klaracase\Exception\TokenLimitReachedException;
+use Klaracase\Exception\ValidationException;
 use Klaracase\Klaracase;
 use Klaracase\RequestOptions;
 use Klaracase\Response\Finding;
@@ -125,4 +128,38 @@ function searchWithGuidance(Klaracase $client): ?int
     $result = $client->search('Umsatzsteuer', types: ['guidance', 'laws']);
 
     return $result->section_totals?->guidance?->candidate_pool;
+}
+
+function tatbestandFine(Client $client): int|float|null
+{
+    $search = $client->referenceValues()->searchTatbestandskatalog(query: 'Rotlicht', limit: 5);
+    $first = $search->entries[0] ?? null;
+    if ($first !== null && $first->tbnr !== null) {
+        return $client->referenceValues()->getTatbestandskatalog($first->tbnr)->entry?->regelsatz_eur;
+    }
+
+    return null;
+}
+
+function treatyServedState(Klaracase $client): ?string
+{
+    try {
+        $norm = $client->norms->get('§ 4 GlüStV 2021');
+    } catch (ValidationException $e) {
+        return $e->errorCode === ValidationException::CODE_EDITION_NOT_IN_FORCE ? 'out_of_force' : null;
+    } catch (NotFoundException $e) {
+        return $e->detailCode;
+    }
+
+    return $norm->treaty?->served_copy?->state_code;
+}
+
+function trafficStatuteFilter(Klaracase $client): ?int
+{
+    $result = $client->decisions->search(
+        'Rotlichtverstoß',
+        citedStatutes: [Statute::StVO, Statute::FeV, Statute::BKatV, Statute::KfzPflVV],
+    );
+
+    return $result->total_available?->value;
 }

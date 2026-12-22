@@ -12,10 +12,11 @@ use Klaracase\Resource\Datapackages;
 use Klaracase\Resource\Decisions;
 use Klaracase\Resource\Guidance;
 use Klaracase\Resource\Norms;
+use Klaracase\Resource\ReferenceValues;
 use Klaracase\Resource\ResearchRooms;
 
 /**
- * The eight resources of one client, built over one transport.
+ * The nine resources of one client, built over one transport.
  *
  * @internal
  */
@@ -37,6 +38,8 @@ final readonly class ResourceSet
 
     public ResearchRooms $researchRooms;
 
+    public ReferenceValues $referenceValues;
+
     public function __construct(public Transport $transport, Sleeper $sleeper, Clock $clock)
     {
         $this->decisions = new Decisions($transport);
@@ -47,5 +50,6 @@ final readonly class ResourceSet
         $this->corpus = new Corpus($transport);
         $this->guidance = new Guidance($transport);
         $this->researchRooms = new ResearchRooms($transport);
+        $this->referenceValues = new ReferenceValues($transport);
     }
 }

@@ -21,7 +21,7 @@ final class Corpus extends AbstractResource
     /**
      * Coverage per branch and per court.
      *
-     * @param Branch|string|null $branch Scope the report to one court branch: ordentlich, verwaltung, sozial, arbeit, finanz, verfassung, patent or unbekannt. A branch is a court jurisdiction, not a legal subject area.
+     * @param Branch|string|null $branch Scope the report to one court branch: ordentlich, verwaltung, sozial, arbeit, finanz, verfassung, patent (Bundespatentgericht and EPO Boards of Appeal) or unbekannt. A branch is a court jurisdiction, not a legal subject area.
      * @param int<1, 100>|null $top Cap on the per-court rows, busiest first. The server default is 20. The branch rollup is never capped.
      * @param RequestOptions|null $options Timeout, retries, extra headers and query for this call.
      *

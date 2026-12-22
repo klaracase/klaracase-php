@@ -195,6 +195,7 @@ final class ConformanceTest extends TestCase
             'corpus' => $client->corpus,
             'guidance' => $client->guidance,
             'research_rooms' => $client->researchRooms,
+            'reference_values' => $client->referenceValues,
             default => $this->fail('Unknown group ' . Json::string($sdk['group'])),
         };
 

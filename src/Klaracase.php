@@ -127,6 +127,7 @@ final class Klaracase implements Client
         $this->corpus = $resources->corpus;
         $this->guidance = $resources->guidance;
         $this->researchRooms = $resources->researchRooms;
+        $this->referenceValues = $resources->referenceValues;
     }
 
     /**

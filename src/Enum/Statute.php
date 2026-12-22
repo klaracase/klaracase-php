@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Klaracase\Enum;
 
 /**
- * Statute filter for `cited_statutes`.
+ * Statute filter for `cited_statutes` (up to 8 statutes per request).
  */
 enum Statute: string
 {
@@ -20,4 +20,10 @@ enum Statute: string
     case BauNVO = 'BauNVO';
     case StVG = 'StVG';
     case StVO = 'StVO';
+    case FeV = 'FeV';
+    case StVZO = 'StVZO';
+    case FZV = 'FZV';
+    case PflVG = 'PflVG';
+    case BKatV = 'BKatV';
+    case KfzPflVV = 'KfzPflVV';
 }

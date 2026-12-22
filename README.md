@@ -109,9 +109,14 @@ echo $decision->full_text;
 // The citation graph around a decision
 $graph = $client->decisions->citations('VIII ZR 271/17', direction: Direction::Incoming);
 
-// One statute norm, optionally as of a historical date
+// One statute or interstate treaty (Staatsvertrag) norm, optionally as of a historical date
 $norm = $client->norms->get('§ 535 BGB', asOf: '2020-01-01');
 $article = $client->norms->get('Art. 6 DSGVO', jurisdiction: 'EU');
+$treaty = $client->norms->get('§ 4 GlüStV 2021'); // includes $treaty->treaty disclosure metadata
+
+// KBA Bundeseinheitlicher Tatbestandskatalog (BT-KAT-OWI), free (0 credits)
+$offences = $client->referenceValues->searchTatbestandskatalog(query: 'Rotlicht', limit: 10);
+$offence = $client->referenceValues->getTatbestandskatalog('137618');
 
 // Up to 10 decisions in one bundle
 $package = $client->datapackages->create(['VIII ZR 271/17', '1 StR 185/01'], fullText: false);
@@ -294,9 +299,9 @@ try {
 |---|---|
 | `AuthenticationException` | 401 |
 | `ForbiddenException` | 403, with `requiredAbility` when a token ability is missing |
-| `NotFoundException` | 404 |
+| `NotFoundException` | 404, with `detailCode` when the server gives a sub-reason (for norm lookups: `statute_unknown`, `section_unknown`, `state_law_out_of_scope`, `edition_unknown`, `treaty_copy_unavailable`, `treaty_version_not_held`) |
 | `ConflictException` | 409 |
-| `ValidationException` | 422, with `errors`; also raised before any request when your arguments are wrong (`errorCode` is `client_validation`) |
+| `ValidationException` | 422, with `errors`, or operation codes such as `edition_not_in_force` when a named treaty edition disagrees with `as_of`; also raised before any request when your arguments are wrong (`errorCode` is `client_validation`) |
 | `InsufficientCreditsException` | 402, with `cost`, `balance`, and often `reason` and `topUpUrl` (see Credits, API budget and limits) |
 | `TokenLimitReachedException` | 402 `token_limit_reached`: the limit of this API key is used up. A subclass of `InsufficientCreditsException`, with `unit`, `cap`, `spent`, `resetsAt`, `resetsAtDateTime` and `settingsUrl`, and no `cost` or `balance` |
 | `RateLimitException` | 429, with `retryAfterSeconds` (nullable) |
@@ -380,8 +385,9 @@ a person changes something. Fail the job and tell your user.
 
 ## Credits, API budget and limits
 
-Most calls cost credits. These do not: `corpus->coverage`, `corpus->facets`, `citationChecks->get`,
-`citationCheckDocuments->upload` and `->get`, guidance set index without section, and research room preview.
+Most calls cost credits. These do not: `corpus->coverage`, `corpus->facets`, `referenceValues->searchTatbestandskatalog`,
+`referenceValues->getTatbestandskatalog`, `citationChecks->get`, `citationCheckDocuments->upload` and `->get`,
+guidance set index without section, and research room preview.
 
 | Call | Credits |
 |---|---|
@@ -389,6 +395,7 @@ Most calls cost credits. These do not: `corpus->coverage`, `corpus->facets`, `ci
 | `decisions->get` | 2 |
 | `guidance->get` | 1 (set index without section is free) |
 | `norms->get` | 0 (free within the daily statute allowance) |
+| `referenceValues->searchTatbestandskatalog`, `->getTatbestandskatalog` | 0 (free) |
 | `decisions->citations` | 3 |
 | `datapackages->create` | 1 per decision (up to 10 for 10 decisions) |
 | `researchRooms->create` | preview free; plan room allowance, then 10 |
@@ -501,7 +508,7 @@ also send (`Mode`, `Branch`, `DocumentType`, `Direction`), an unknown value give
 ## Testing
 
 `Klaracase\Testing\FakeClient` answers from a queue and records what your code sent. It implements
-`Klaracase\Client`, an interface with the six resources as methods (`$client->decisions()->search(...)`), so type-hint
+`Klaracase\Client`, an interface with the nine resources as methods (`$client->decisions()->search(...)`), so type-hint
 `Client` where you want to swap it.
 
 ```php
@@ -592,7 +599,7 @@ The `User-Agent` is `klaracase-php/0.1.0 PHP/<version>`.
 
 ## Versioning
 
-This SDK is 0.x and tracks API release 0.122.0. In 0.x a minor version may change the public surface; a patch version
+This SDK is 0.x and tracks API release 0.125.0. In 0.x a minor version may change the public surface; a patch version
 only fixes bugs. After 1.0 the package follows semantic versioning. Every change is listed in
 [CHANGELOG.md](CHANGELOG.md). All Klaracase SDKs bump together when the API contract changes.
 

@@ -57,6 +57,9 @@ final class ParametersTest extends TestCase
             'pollInterval zero' => [static fn (Klaracase $c) => $c->citationCheckDocuments->waitUntilReady('d', pollInterval: 0.0)],
             'researchRooms empty question' => [static fn (Klaracase $c) => $c->researchRooms->create('   ')],
             'asOf not a date' => [static fn (Klaracase $c) => $c->norms->get('§ 535 BGB', asOf: '2020-02-30')],
+            'tatbestandskatalog search without tbnr or query' => [static fn (Klaracase $c) => $c->referenceValues->searchTatbestandskatalog()],
+            'tatbestandskatalog search asOf not a date' => [static fn (Klaracase $c) => $c->referenceValues->searchTatbestandskatalog(query: 'Rotlicht', asOf: '2026-02-30')],
+            'tatbestandskatalog get asOf not a date' => [static fn (Klaracase $c) => $c->referenceValues->getTatbestandskatalog('137618', asOf: '16.12.2026')],
         ];
     }
 
@@ -171,5 +174,34 @@ final class ParametersTest extends TestCase
         $this->queueExample('corpus.facets');
         $client->corpus->facets(FacetField::Issuer);
         $this->assertSame('/api/v1/corpus/facets/issuer', $this->lastRequest()->getUri()->getPath());
+    }
+
+    public function testWidenedCitedStatutesEnumAndOpenStrings(): void
+    {
+        $this->queueExample('decisions.search');
+        $this->queueExample('search');
+        $client = $this->mockedClient();
+
+        $statutes = [
+            Statute::StVG,
+            Statute::StVO,
+            Statute::FeV,
+            Statute::StVZO,
+            Statute::FZV,
+            Statute::PflVG,
+            Statute::BKatV,
+            Statute::KfzPflVV,
+        ];
+        $client->decisions->search('Rotlicht', citedStatutes: $statutes);
+
+        parse_str($this->lastRequest()->getUri()->getQuery(), $query);
+        $this->assertSame(
+            ['StVG', 'StVO', 'FeV', 'StVZO', 'FZV', 'PflVG', 'BKatV', 'KfzPflVV'],
+            $query['cited_statutes'],
+        );
+
+        $client->search('Verkehrsrecht', citedStatutes: [Statute::BKatV, 'FutureStatute']);
+        parse_str($this->lastRequest()->getUri()->getQuery(), $crossQuery);
+        $this->assertSame(['BKatV', 'FutureStatute'], $crossQuery['cited_statutes']);
     }
 }

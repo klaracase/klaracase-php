@@ -8,7 +8,7 @@ use ArrayAccess;
 use Klaracase\Exception\ResponseShapeException;
 
 /**
- * Answer of GET /norms/{reference}: the consolidated text of one norm. Costs 0 credits within the daily statute allowance.
+ * Answer of GET /norms/{reference}: the consolidated text of one federal, EU or interstate treaty (Staatsvertrag) norm. Costs 0 credits within the daily statute allowance.
  *
  * @implements ArrayAccess<string, mixed>
  */
@@ -41,6 +41,7 @@ final readonly class Norm implements Model, ArrayAccess
         public ?NormVersion $version = null,
         public ?Neighbours $neighbours = null,
         public ?NormLinks $links = null,
+        public ?NormTreaty $treaty = null,
         public ?string $api_version = null,
         public ?string $changelog_url = null,
         public ?Credits $credits = null,
@@ -73,6 +74,7 @@ final readonly class Norm implements Model, ArrayAccess
             version: $r->object('version', NormVersion::class),
             neighbours: $r->object('neighbours', Neighbours::class),
             links: $r->object('links', NormLinks::class),
+            treaty: $r->object('treaty', NormTreaty::class),
             api_version: $r->string('api_version'),
             changelog_url: $r->string('changelog_url'),
             credits: $r->object('credits', Credits::class),
