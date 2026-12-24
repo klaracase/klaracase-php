@@ -17,6 +17,7 @@ final readonly class DecisionHit implements Model
 
     /**
      * @param list<Snippet>|null $snippets
+     * @param list<ProceduralOutcome>|null $procedural_outcomes
      * @param array<string, mixed> $extra Keys this class does not model; kept so they survive a round trip.
      * @param list<string> $nulls Modelled keys that arrived as an explicit JSON null.
      */
@@ -35,6 +36,8 @@ final readonly class DecisionHit implements Model
         public ?string $fundstelle = null,
         public ?bool $fortgeltung_checked = null,
         public ?string $fortgeltung_note = null,
+        public ?array $procedural_outcomes = null,
+        public ?string $procedural_outcome_note = null,
         public ?string $corpus_url = null,
         public ?string $source_url = null,
         public ?string $confidence = null,
@@ -65,6 +68,8 @@ final readonly class DecisionHit implements Model
             fundstelle: $r->string('fundstelle'),
             fortgeltung_checked: $r->bool('fortgeltung_checked'),
             fortgeltung_note: $r->string('fortgeltung_note'),
+            procedural_outcomes: $r->listOf('procedural_outcomes', ProceduralOutcome::class),
+            procedural_outcome_note: $r->string('procedural_outcome_note'),
             corpus_url: $r->string('corpus_url'),
             source_url: $r->string('source_url'),
             confidence: $r->string('confidence'),

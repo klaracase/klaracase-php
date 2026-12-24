@@ -7,6 +7,7 @@ namespace Klaracase\Resource;
 use DateTimeInterface;
 use Generator;
 use Klaracase\Enum\Branch;
+use Klaracase\Enum\DecisionSort;
 use Klaracase\Enum\Direction;
 use Klaracase\Enum\DocumentType;
 use Klaracase\Enum\Mode;
@@ -34,6 +35,9 @@ final class Decisions extends AbstractResource
     /** The server serves citation pages 1 to 20. */
     public const MAX_CITATION_PAGES = 20;
 
+    /** Maximum claims accepted by `passagesFor` on `get()`. */
+    public const MAX_PASSAGES_FOR = 5;
+
     /**
      * Search court decisions. Costs 1 credit. German legal terms work best.
      *
@@ -49,9 +53,12 @@ final class Decisions extends AbstractResource
      * @param int<1, 20>|null $limit Results per page. 20 is the default and the cap.
      * @param int<1, 10>|null $page 1-based page number, at most 10.
      * @param bool|null $bridge Whether the server may add curated legal-register terms to the query (the default is true).
+     * @param string|null $spruchkoerper Chamber or senate filter (Spruchkörper), at most 120 characters, for example `VIII. Zivilsenat` or `2. Senat`.
+     * @param string|null $area Legal subject area filter (Rechtsgebiet), at most 120 characters, for example `Mietrecht` or `Arbeitsrecht`.
+     * @param DecisionSort|string|null $sort Result ordering: `relevance` (server default) or `most_cited`.
      * @param RequestOptions|null $options Timeout, retries, extra headers and query for this call.
      *
-     * @throws ValidationException With code `client_validation`, before any request, for a malformed date or `$dateFrom` after `$dateTo`.
+     * @throws ValidationException With code `client_validation`, before any request, for a malformed date, `$dateFrom` after `$dateTo`, or `$spruchkoerper`/`$area` exceeding 120 characters.
      * @throws KlaracaseException On an API error or when no answer arrives.
      */
     public function search(
@@ -67,16 +74,24 @@ final class Decisions extends AbstractResource
         ?int $limit = null,
         ?int $page = null,
         ?bool $bridge = null,
+        ?string $spruchkoerper = null,
+        ?string $area = null,
+        DecisionSort|string|null $sort = null,
         ?RequestOptions $options = null,
     ): DecisionSearchResult {
         $from = Params::date($dateFrom, 'dateFrom');
         $to = Params::date($dateTo, 'dateTo');
         Params::dateOrder($from, $to);
+        Params::maxLength($spruchkoerper, 120, 'spruchkoerper');
+        Params::maxLength($area, 120, 'area');
 
         $response = $this->call(new Request('GET', '/decisions/search', [
             'query' => $query,
             'court' => $court,
             'branch' => Params::enum($branch),
+            'spruchkoerper' => $spruchkoerper,
+            'area' => $area,
+            'sort' => Params::enum($sort),
             'document_type' => Params::enum($documentType),
             'cited_norm' => $citedNorm,
             'cited_statutes' => Params::enums($citedStatutes),
@@ -111,10 +126,13 @@ final class Decisions extends AbstractResource
      * @param Mode|string|null $mode keyword, semantic or hybrid.
      * @param int<1, 20>|null $limit Results per page.
      * @param bool|null $bridge Whether the server may add curated legal-register terms to the query.
+     * @param string|null $spruchkoerper Chamber or senate filter (Spruchkörper), at most 120 characters.
+     * @param string|null $area Legal subject area filter (Rechtsgebiet), at most 120 characters.
+     * @param DecisionSort|string|null $sort Result ordering: `relevance` or `most_cited`.
      * @param RequestOptions|null $options Timeout, retries, extra headers and query for every page.
      * @return Generator<int, DecisionHit>
      *
-     * @throws ValidationException With code `client_validation` when `$maxPages` is below 1, or for the date checks of `search()`.
+     * @throws ValidationException With code `client_validation` when `$maxPages` is below 1, or for the checks of `search()`.
      * @throws KlaracaseException On an API error or when no answer arrives.
      */
     public function searchAll(
@@ -130,12 +148,17 @@ final class Decisions extends AbstractResource
         Mode|string|null $mode = null,
         ?int $limit = null,
         ?bool $bridge = null,
+        ?string $spruchkoerper = null,
+        ?string $area = null,
+        DecisionSort|string|null $sort = null,
         ?RequestOptions $options = null,
     ): Generator {
         $pages = min(self::requirePages($maxPages), self::MAX_SEARCH_PAGES);
         Params::dateOrder(Params::date($dateFrom, 'dateFrom'), Params::date($dateTo, 'dateTo'));
+        Params::maxLength($spruchkoerper, 120, 'spruchkoerper');
+        Params::maxLength($area, 120, 'area');
 
-        return $this->searchPages($query, $pages, $court, $branch, $documentType, $citedNorm, $citedStatutes, $dateFrom, $dateTo, $mode, $limit, $bridge, $options);
+        return $this->searchPages($query, $pages, $court, $branch, $documentType, $citedNorm, $citedStatutes, $dateFrom, $dateTo, $mode, $limit, $bridge, $spruchkoerper, $area, $sort, $options);
     }
 
     /**
@@ -158,11 +181,14 @@ final class Decisions extends AbstractResource
         Mode|string|null $mode,
         ?int $limit,
         ?bool $bridge,
+        ?string $spruchkoerper,
+        ?string $area,
+        DecisionSort|string|null $sort,
         ?RequestOptions $options,
     ): Generator {
         $index = 0;
         for ($page = 1; $page <= $pages; $page++) {
-            $result = $this->search($query, $court, $branch, $documentType, $citedNorm, $citedStatutes, $dateFrom, $dateTo, $mode, $limit, $page, $bridge, $options);
+            $result = $this->search($query, $court, $branch, $documentType, $citedNorm, $citedStatutes, $dateFrom, $dateTo, $mode, $limit, $page, $bridge, $spruchkoerper, $area, $sort, $options);
             $hits = $result->results ?? [];
             foreach ($hits as $hit) {
                 yield $index++ => $hit;
@@ -174,18 +200,19 @@ final class Decisions extends AbstractResource
     }
 
     /**
-     * Read one decision. Costs 1 credit.
+     * Read one decision. Costs 2 credits.
      *
-     * @param string $id A UUID, an Aktenzeichen or an ECLI.
+     * @param string $id A UUID, an Aktenzeichen, an ECLI, or an official reporter citation (`BVerfGE`, corroborated `BGHZ`/`BGHSt`/`BSGE`/`BAGE`/`BFHE`/`BVerwGE`/`BVerfGK`).
      * @param int<500, max>|null $maxChars Characters of text to return. The default is 40,000, the minimum 500.
      * @param int<1, max>|null $rnFrom First Randnummer to return. Whole chunks come back, so the served span is in `returned_range`.
      * @param int<1, max>|null $rnTo Last Randnummer to return, inclusive, not below `$rnFrom`.
      * @param Section|string|null $section One named section instead of the whole text: Tenor, Leitsatz, Tatbestand or Gründe. `available_sections` lists what a decision has.
      * @param string|null $court Disambiguates an Aktenzeichen: the court short form, for example `BGH`. Ignored for a UUID.
      * @param DateTimeInterface|string|null $date Disambiguates an Aktenzeichen: the decision date, `YYYY-MM-DD`.
+     * @param list<string>|null $passagesFor Optional 1 to 5 claims (each 5 to 500 characters) to locate top verbatim passages locally inside this decision.
      * @param RequestOptions|null $options Timeout, retries, extra headers and query for this call.
      *
-     * @throws ValidationException With code `client_validation`, before any request, for a malformed `$date` or `$rnFrom` above `$rnTo`.
+     * @throws ValidationException With code `client_validation`, before any request, for a malformed `$date`, `$rnFrom` above `$rnTo`, or invalid `$passagesFor`.
      * @throws KlaracaseException On an API error or when no answer arrives.
      */
     public function get(
@@ -196,9 +223,11 @@ final class Decisions extends AbstractResource
         Section|string|null $section = null,
         ?string $court = null,
         DateTimeInterface|string|null $date = null,
+        ?array $passagesFor = null,
         ?RequestOptions $options = null,
     ): Decision {
         Params::rnOrder($rnFrom, $rnTo);
+        $passages = Params::passagesFor($passagesFor);
 
         $response = $this->call(new Request('GET', '/decisions/' . Path::segment($id), [
             'max_chars' => $maxChars,
@@ -207,6 +236,7 @@ final class Decisions extends AbstractResource
             'section' => Params::enum($section),
             'court' => $court,
             'date' => Params::date($date, 'date'),
+            'passages_for' => $passages,
         ]), $options);
 
         return Decision::fromArray($response->body, $response->meta);

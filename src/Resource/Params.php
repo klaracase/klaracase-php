@@ -74,4 +74,40 @@ final class Params
             throw ValidationException::client(sprintf('`rnFrom` (%d) must not be greater than `rnTo` (%d).', $from, $to));
         }
     }
+
+    /**
+     * @throws ValidationException When `$value` exceeds `$max` UTF-8 characters.
+     */
+    public static function maxLength(?string $value, int $max, string $name): void
+    {
+        if ($value !== null && mb_strlen($value, 'UTF-8') > $max) {
+            throw ValidationException::client(sprintf('`%s` must be at most %d characters.', $name, $max));
+        }
+    }
+
+    /**
+     * @param list<string>|null $claims
+     * @return list<string>|null
+     *
+     * @throws ValidationException When `$claims` is empty, holds more than 5 entries, or holds a claim outside 5 to 500 characters.
+     */
+    public static function passagesFor(?array $claims): ?array
+    {
+        if ($claims === null) {
+            return null;
+        }
+        $values = array_values($claims);
+        if ($values === [] || count($values) > 5) {
+            throw ValidationException::client(sprintf('`passagesFor` must hold 1 to 5 claims, got %d.', count($values)));
+        }
+        foreach ($values as $claim) {
+            $trimmed = trim($claim);
+            $trimmedLen = mb_strlen($trimmed, 'UTF-8');
+            if ($trimmedLen < 5 || mb_strlen($claim, 'UTF-8') > 500) {
+                throw ValidationException::client('Each claim in `passagesFor` must be 5 to 500 characters.');
+            }
+        }
+
+        return $values;
+    }
 }

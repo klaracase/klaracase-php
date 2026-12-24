@@ -7,6 +7,7 @@ namespace Klaracase\Tests\Unit;
 use BadMethodCallException;
 use DateTimeImmutable;
 use Http\Mock\Client as MockClient;
+use Klaracase\Enum\DecisionSort;
 use Klaracase\Enum\FacetField;
 use Klaracase\Enum\RunStatus;
 use Klaracase\Enum\Verdict;
@@ -603,5 +604,180 @@ final class ClientTest extends TestCase
         $this->assertSame([], $range->sources);
         /** @phpstan-ignore property.deprecated */
         $this->assertSame('', $range->note);
+    }
+
+    public function testDecisionGetParsesPassagesForAndProceduralOutcomes(): void
+    {
+        $body = Json::decodeFile(__DIR__ . '/../fixtures/examples/decisions.show.json');
+        $body['passages_for'] = [
+            [
+                'claim' => 'Vermögensbetreuungspflicht des Geschäftsführers',
+                'matches' => [
+                    [
+                        'rn_start' => 21,
+                        'rn_end' => 23,
+                        'section' => 'Gründe',
+                        'excerpt' => 'Die Vermögensbetreuungspflicht des Geschäftsführers folgt aus § 266 StGB.',
+                        'matched_terms' => ['vermögensbetreuungspflicht', 'geschäftsführers'],
+                        'match_strength' => 'strong',
+                    ],
+                ],
+            ],
+        ];
+        $body['passages_for_note'] = 'Passages are located locally by deterministic lexical matching.';
+        $body['procedural_outcomes'] = [
+            [
+                'state' => 'rechtsmittel_entschieden',
+                'pointer_de' => 'Rechtsmittel entschieden – siehe BGH, 1 StR 185/01',
+                'rechtsmittel_outcome' => 'zurueckgewiesen',
+                'outcome_source' => 'tenor_pattern',
+                'outcome_evidence' => 'Die Revision wird verworfen.',
+                'decided_by' => [
+                    'artifact_id' => '0193b0c4-5f1e-7a2b-9c3d-4e5f6a7b8c9d',
+                    'court' => 'BGH',
+                    'date' => '2001-11-15',
+                    'aktenzeichen' => '1 StR 185/01',
+                ],
+            ],
+        ];
+        $body['procedural_outcome_note'] = 'Procedural fact pointer.';
+        $this->queue(200, json_encode($body, JSON_THROW_ON_ERROR));
+
+        $decision = $this->client()->decisions->get('BVerfGE 125, 175', passagesFor: ['Vermögensbetreuungspflicht des Geschäftsführers']);
+
+        $this->assertSame('/api/v1/decisions/BVerfGE%20125%2C%20175', $this->lastRequest()->getUri()->getPath());
+        $this->assertNotEmpty($decision->passages_for);
+        $this->assertSame('Vermögensbetreuungspflicht des Geschäftsführers', $decision->passages_for[0]->claim);
+        $match = $decision->passages_for[0]->matches[0] ?? null;
+        $this->assertNotNull($match);
+        $this->assertSame(21, $match->rn_start);
+        $this->assertSame(23, $match->rn_end);
+        $this->assertSame('Gründe', $match->section);
+        $this->assertSame(['vermögensbetreuungspflicht', 'geschäftsführers'], $match->matched_terms);
+        $this->assertSame('strong', $match->match_strength);
+        $this->assertSame('Passages are located locally by deterministic lexical matching.', $decision->passages_for_note);
+        $this->assertNotEmpty($decision->procedural_outcomes);
+        $this->assertSame('rechtsmittel_entschieden', $decision->procedural_outcomes[0]->state);
+        $this->assertSame('BGH', $decision->procedural_outcomes[0]->decided_by?->court);
+        $this->assertSame('Procedural fact pointer.', $decision->procedural_outcome_note);
+    }
+
+    public function testDecisionSearchParsesSortAndProceduralOutcomes(): void
+    {
+        $body = Json::decodeFile(__DIR__ . '/../fixtures/examples/decisions.search.json');
+        $body['sort'] = 'most_cited';
+        $results = Json::array($body['results']);
+        $hit = Json::array($results[0]);
+        $hit['procedural_outcomes'] = [
+            [
+                'state' => 'rechtsmittel_entschieden',
+                'pointer_de' => 'Rechtsmittel entschieden – siehe BGH, VIII ZR 123/20',
+                'rechtsmittel_outcome' => 'aufgehoben',
+                'outcome_source' => 'tenor_pattern',
+                'outcome_evidence' => 'Das Urteil wird aufgehoben.',
+                'decided_by' => [
+                    'artifact_id' => '0193b0c4-5f1e-7a2b-9c3d-4e5f6a7b8c9d',
+                    'court' => 'BGH',
+                    'date' => '2021-06-15',
+                    'aktenzeichen' => 'VIII ZR 123/20',
+                ],
+            ],
+        ];
+        $hit['procedural_outcome_note'] = 'Procedural fact pointer.';
+        $body['results'] = [$hit];
+        $this->queue(200, json_encode($body, JSON_THROW_ON_ERROR));
+
+        $search = $this->client()->decisions->search('Untreue', sort: DecisionSort::MostCited);
+
+        $this->assertSame('most_cited', $search->sort);
+        $this->assertSame(DecisionSort::MostCited, $search->sortEnum());
+        $this->assertSame('aufgehoben', $search->results[0]->procedural_outcomes[0]->rechtsmittel_outcome ?? null);
+        $this->assertSame('Procedural fact pointer.', $search->results[0]->procedural_outcome_note ?? null);
+    }
+
+    public function testCorpusCoverageParsesFoldedFacetResponse(): void
+    {
+        $this->queue(200, $this->example('corpus.facets'));
+
+        $coverage = $this->client()->corpus->coverage(
+            facetField: FacetField::CourtName,
+            facetType: 'decision',
+            facetPrefix: 'BG',
+        );
+
+        $this->assertSame('court_name', $coverage->field);
+        $this->assertSame('DECISION', $coverage->applies_to);
+        $this->assertNotNull($coverage->values);
+        $this->assertSame(3, $coverage->total_values);
+        $this->assertFalse($coverage->truncated);
+        $this->assertSame([], $coverage->extra);
+    }
+
+    public function testCitationChecksCreateParsesVerificationSealAndMatchedDecisionOutcomes(): void
+    {
+        $body = Json::decodeFile(__DIR__ . '/../fixtures/examples/citation-checks.store.json');
+        $body['verification_seal'] = [
+            'seal_id' => '0193b0c7-4d5e-7f60-9a71-8c9d0e1f2a3b',
+            'verify_url' => 'https://verify.klaracase.de/0193b0c7-4d5e-7f60-9a71-8c9d0e1f2a3b',
+            'mode' => 'citation_check',
+            'mode_label' => 'Citation Check',
+            'document_sha256' => str_repeat('a', 64),
+            'corpus_snapshot_date' => '2026-12-24',
+            'issued_at' => '2026-12-24T12:00:00+00:00',
+            'total_citations' => 2,
+            'verified_count' => 1,
+            'not_found_count' => 1,
+            'flagged_count' => 0,
+            'scope_disclosure' => 'Citation check attestation (zero-PII SHA-256 verification seal).',
+        ];
+        $findings = Json::array($body['findings']);
+        $finding = Json::array($findings[0]);
+        $matched = Json::array($finding['matched_decision']);
+        $matched['procedural_outcomes'] = [
+            [
+                'state' => 'rechtsmittel_entschieden',
+                'pointer_de' => 'Rechtsmittel entschieden – siehe BGH, 1 StR 185/01',
+                'rechtsmittel_outcome' => 'unparsed',
+                'outcome_source' => 'tenor_pattern',
+                'outcome_evidence' => null,
+                'decided_by' => [
+                    'artifact_id' => '0193b0c4-5f1e-7a2b-9c3d-4e5f6a7b8c9d',
+                    'court' => 'BGH',
+                    'date' => '2001-11-15',
+                    'aktenzeichen' => '1 StR 185/01',
+                ],
+            ],
+        ];
+        $matched['procedural_outcome_note'] = 'Procedural fact pointer.';
+        $finding['matched_decision'] = $matched;
+        $body['findings'] = [$finding];
+        $this->queue(200, json_encode($body, JSON_THROW_ON_ERROR));
+
+        $run = $this->client()->citationChecks->create(
+            text: str_repeat('a', 60),
+            issueSeal: true,
+            projectId: '0193b0c5-1a2b-7c3d-8e4f-5a6b7c8d9e0f',
+        );
+
+        $seal = $run->verification_seal;
+        $this->assertNotNull($seal);
+        $this->assertSame('0193b0c7-4d5e-7f60-9a71-8c9d0e1f2a3b', $seal->seal_id);
+        $this->assertSame('https://verify.klaracase.de/0193b0c7-4d5e-7f60-9a71-8c9d0e1f2a3b', $seal->verify_url);
+        $this->assertSame('citation_check', $seal->mode);
+        $this->assertSame('Citation Check', $seal->mode_label);
+        $this->assertSame(str_repeat('a', 64), $seal->document_sha256);
+        $this->assertSame('2026-12-24', $seal->corpus_snapshot_date);
+        $this->assertSame('2026-12-24T12:00:00+00:00', $seal->issued_at);
+        $this->assertSame(2, $seal->total_citations);
+        $this->assertSame(1, $seal->verified_count);
+        $this->assertSame(1, $seal->not_found_count);
+        $this->assertSame(0, $seal->flagged_count);
+        $this->assertSame('Citation check attestation (zero-PII SHA-256 verification seal).', $seal->scope_disclosure);
+        $this->assertNotEmpty($run->findings);
+        $matchedDecision = $run->findings[0]->matched_decision;
+        $this->assertNotNull($matchedDecision);
+        $this->assertNotEmpty($matchedDecision->procedural_outcomes);
+        $this->assertSame('unparsed', $matchedDecision->procedural_outcomes[0]->rechtsmittel_outcome);
+        $this->assertSame('Procedural fact pointer.', $matchedDecision->procedural_outcome_note);
     }
 }

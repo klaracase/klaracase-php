@@ -12,8 +12,11 @@ namespace Klaracase\Tests\Typing;
 
 use Klaracase\Client;
 use Klaracase\Enum\Branch;
+use Klaracase\Enum\DecisionSort;
+use Klaracase\Enum\FacetField;
 use Klaracase\Enum\Statute;
 use Klaracase\Enum\Verdict;
+use Klaracase\Exception\ForbiddenException;
 use Klaracase\Exception\InsufficientCreditsException;
 use Klaracase\Exception\KlaracaseException;
 use Klaracase\Exception\KlaracaseThrowable;
@@ -162,4 +165,57 @@ function trafficStatuteFilter(Klaracase $client): ?int
     );
 
     return $result->total_available?->value;
+}
+
+function decisionSearchWithSortAndChamber(Klaracase $client): ?DecisionSort
+{
+    $result = $client->decisions->search(
+        'Eigenbedarf',
+        spruchkoerper: 'VIII. Zivilsenat',
+        area: 'Mietrecht',
+        sort: DecisionSort::MostCited,
+    );
+
+    return $result->sortEnum();
+}
+
+function decisionPassagesByReporter(Klaracase $client): ?string
+{
+    $decision = $client->decisions->get(
+        'BVerfGE 125, 175',
+        passagesFor: ['Menschenwürdiges Existenzminimum'],
+    );
+
+    return $decision->passages_for[0]->matches[0]->excerpt ?? null;
+}
+
+function foldedCoverageFacets(Klaracase $client): ?int
+{
+    $coverage = $client->corpus->coverage(
+        facetField: FacetField::CourtName,
+        facetType: 'decision',
+        facetPrefix: 'AG ',
+    );
+
+    return $coverage->total_values;
+}
+
+function citationCheckWithSealAndProject(Klaracase $client, string $brief, string $projectId): ?string
+{
+    try {
+        $run = $client->citationChecks->create(text: $brief, issueSeal: true, projectId: $projectId);
+    } catch (ForbiddenException $e) {
+        if ($e->errorCode === ForbiddenException::CODE_FEATURE_DISABLED_BY_ORGANIZATION) {
+            return $e->featureModule;
+        }
+
+        return null;
+    }
+
+    return $run->verification_seal?->verify_url;
+}
+
+function researchRoomLinkedToProject(Klaracase $client, string $projectId): ?string
+{
+    return $client->researchRooms->create('Eigenbedarf', projectId: $projectId)->room_id;
 }

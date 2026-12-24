@@ -7,6 +7,7 @@ namespace Klaracase\Tests\Unit;
 use Klaracase\Enum\InsufficientCreditsReason;
 use Klaracase\Exception\ApiException;
 use Klaracase\Exception\ConfigurationException;
+use Klaracase\Exception\ForbiddenException;
 use Klaracase\Exception\InsufficientCreditsException;
 use Klaracase\Exception\KlaracaseException;
 use Klaracase\Exception\KlaracaseThrowable;
@@ -370,5 +371,53 @@ final class ErrorsTest extends TestCase
         $this->assertSame($detailCode, $error->detailCode);
         $this->assertSame($detailCode, $error->extra['detail_code']);
         $this->assertFalse($error->isRetryable());
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function featureModuleRefusalCodes(): array
+    {
+        return [
+            'feature_disabled_by_organization' => [ForbiddenException::CODE_FEATURE_DISABLED_BY_ORGANIZATION, 'citation_check'],
+            'plan_required' => [ForbiddenException::CODE_PLAN_REQUIRED, 'research_rooms'],
+            'reseller_tenant_forbidden' => [ForbiddenException::CODE_RESELLER_TENANT_FORBIDDEN, 'research_rooms'],
+        ];
+    }
+
+    #[DataProvider('featureModuleRefusalCodes')]
+    public function testFeatureModuleRefusalsMapToNonRetryableForbiddenException(string $code, string $module): void
+    {
+        $body = json_encode(Fixtures::problem(403, $code, [
+            'feature_module' => $module,
+        ]), JSON_THROW_ON_ERROR);
+
+        $this->queueJson(403, $body);
+
+        try {
+            $this->factoryOverMock()->withMaxRetries(3)->make()->decisions->get('x');
+            $this->fail('expected ForbiddenException');
+        } catch (ForbiddenException $e) {
+            $this->assertSame(403, $e->status);
+            $this->assertSame($code, $e->errorCode);
+            $this->assertSame($module, $e->featureModule);
+            $this->assertSame($module, $e->extra['feature_module']);
+            $this->assertNull($e->requiredAbility);
+            $this->assertFalse($e->isRetryable());
+            $this->assertCount(1, $this->mock->getRequests());
+        }
+    }
+
+    public function testForbiddenFeatureModuleIsNullWhenAbsentOrNotAString(): void
+    {
+        $absent = $this->failure(403, $this->problem('token_ability_missing'));
+        $this->assertInstanceOf(ForbiddenException::class, $absent);
+        $this->assertSame('citation-check', $absent->requiredAbility);
+        $this->assertNull($absent->featureModule);
+
+        $nonString = ErrorFactory::fromProblem(403, Fixtures::problem(403, ForbiddenException::CODE_PLAN_REQUIRED, ['feature_module' => 123]));
+        $this->assertInstanceOf(ForbiddenException::class, $nonString);
+        $this->assertNull($nonString->featureModule);
+        $this->assertSame(123, $nonString->extra['feature_module']);
     }
 }

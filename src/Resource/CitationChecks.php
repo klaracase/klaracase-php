@@ -34,6 +34,8 @@ final class CitationChecks extends AbstractResource
      * @param string|null $text 50 to 20,000 characters.
      * @param string|null $documentId Id of an upload whose status is `ready`. The check consumes the upload.
      * @param DateTimeInterface|string|null $referenceDate Document date `YYYY-MM-DD`, applied to statute citations that name no date.
+     * @param bool|null $issueSeal Optional (default false). Set true to also issue a zero-PII `verify.klaracase.de` verification seal at 0 extra credits.
+     * @param string|null $projectId Optional workspace project UUID to link this citation check run to.
      * @param RequestOptions|null $options Timeout, retries, extra headers and query for this call.
      *
      * @throws ValidationException With code `client_validation`, before any request, when not exactly one of `$text` and `$documentId` is given or the date is malformed.
@@ -43,6 +45,8 @@ final class CitationChecks extends AbstractResource
         ?string $text = null,
         ?string $documentId = null,
         DateTimeInterface|string|null $referenceDate = null,
+        ?bool $issueSeal = null,
+        ?string $projectId = null,
         ?RequestOptions $options = null,
     ): CitationCheck {
         if ($text !== null && $documentId !== null) {
@@ -63,6 +67,12 @@ final class CitationChecks extends AbstractResource
         if ($date !== null) {
             $json['reference_date'] = $date;
         }
+        if ($issueSeal !== null) {
+            $json['issue_seal'] = $issueSeal;
+        }
+        if ($projectId !== null) {
+            $json['project_id'] = $projectId;
+        }
 
         $response = $this->call(new Request('POST', '/citation-checks', json: $json), $options);
 
@@ -76,6 +86,8 @@ final class CitationChecks extends AbstractResource
      * @param DateTimeInterface|string|null $referenceDate Document date `YYYY-MM-DD`.
      * @param float $waitTimeout Seconds to wait for the upload to become ready.
      * @param float $pollInterval Seconds between polls.
+     * @param bool|null $issueSeal Optional (default false). Set true to also issue a zero-PII `verify.klaracase.de` verification seal at 0 extra credits.
+     * @param string|null $projectId Optional workspace project UUID to link this citation check run to.
      * @param RequestOptions|null $options Timeout, retries, extra headers and query for every call.
      *
      * @throws ValidationException With code `client_validation` when the file cannot be read.
@@ -88,13 +100,15 @@ final class CitationChecks extends AbstractResource
         DateTimeInterface|string|null $referenceDate = null,
         float $waitTimeout = 120.0,
         float $pollInterval = 1.0,
+        ?bool $issueSeal = null,
+        ?string $projectId = null,
         ?RequestOptions $options = null,
     ): CitationCheck {
         $date = Params::date($referenceDate, 'referenceDate');
         $receipt = $this->documents->upload($path, options: $options);
         $ready = $this->documents->waitUntilReady($receipt, $pollInterval, $waitTimeout, $options);
 
-        return $this->create(documentId: $ready->id, referenceDate: $date, options: $options);
+        return $this->create(documentId: $ready->id, referenceDate: $date, issueSeal: $issueSeal, projectId: $projectId, options: $options);
     }
 
     /**

@@ -160,12 +160,18 @@ final class FakeClientTest extends TestCase
         $fake->queue(Fixtures::citationCheck());
 
         $started = microtime(true);
-        $run = $fake->citationChecks->createFromFile(__FILE__, pollInterval: 30.0, waitTimeout: 600.0);
+        $projectId = '0193b0c5-1a2b-7c3d-8e4f-5a6b7c8d9e0f';
+        $run = $fake->citationChecks->createFromFile(__FILE__, pollInterval: 30.0, waitTimeout: 600.0, issueSeal: true, projectId: $projectId);
 
         $this->assertLessThan(1.0, microtime(true) - $started);
         $this->assertTrue($run->isComplete());
         $fake->assertSentCount(4);
         $fake->assertSent(static fn (RecordedRequest $r): bool => $r->uploadFilename === 'FakeClientTest.php' && $r->uploadBytes !== null);
+        $fake->assertSent(static fn (RecordedRequest $r): bool => $r->method === 'POST'
+            && $r->path === '/citation-checks'
+            && is_array($r->json)
+            && ($r->json['issue_seal'] ?? null) === true
+            && ($r->json['project_id'] ?? null) === $projectId);
         $this->assertInstanceOf(\Klaracase\Testing\RecordingSleeper::class, $fake->sleeper);
         $this->assertSame([30.0], $fake->sleeper->sleeps);
     }

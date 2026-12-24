@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+#### API release 0.126.0
+
+- Feature-module refusal mapping on `ForbiddenException` (HTTP 403, non-retryable): adds `CODE_FEATURE_DISABLED_BY_ORGANIZATION` (`feature_disabled_by_organization`), `CODE_PLAN_REQUIRED` (`plan_required`), `CODE_RESELLER_TENANT_FORBIDDEN` (`reseller_tenant_forbidden`), and typed `$featureModule` (`feature_module`).
+- `Decisions::search()` and `Decisions::searchAll()`: adds optional `spruchkoerper` (max 120 chars), `area` (max 120 chars), and `sort` (`DecisionSort::Relevance` | `DecisionSort::MostCited` | open string), plus `DecisionSearchResult::$sort` and `sortEnum()`.
+- `Decisions::get()`: adds optional `passagesFor` (`passages_for`, 1–5 claims of 5–500 characters, serialized as `passages_for[]=...`), documents official reporter citations (`BVerfGE`, corroborated `BGHZ`/`BGHSt`/`BSGE`/`BAGE`/`BFHE`/`BVerwGE`/`BVerfGK`) on `$id`, and models `Decision::$passages_for` (`list<DecisionPassageClaimMatch>` with `DecisionPassageMatch`) and `Decision::$passages_for_note`.
+- Procedural-outcome disclosures: models optional `procedural_outcomes` (`list<ProceduralOutcome>` with `ProceduralOutcomeDecidedBy`) and `procedural_outcome_note` on `Decision`, `DecisionHit`, and `MatchedDecision`.
+- `Corpus::coverage()`: adds optional folded facet parameters `facetField` (`FacetField|string`), `facetType` (`decision`|`law`), `facetNorm` (max 120 chars, required when `facetField` is `cited_norms`), and `facetPrefix` (max 120 chars, preserving trailing space verbatim), and models the optional folded facet fields on `CorpusCoverage`.
+- `CitationChecks::create()` and `CitationChecks::createFromFile()`: adds optional `issueSeal` (`issue_seal`) and `projectId` (`project_id`), and models `CitationCheck::$verification_seal` (`?VerificationSeal`).
+- `ResearchRooms::create()`: adds optional `projectId` (`project_id`).
+- Synced fixtures and contract snapshots from API contract 0.126.0.
+
 #### API release 0.125.0
 
 - `ReferenceValues` resource (`$client->referenceValues->searchTatbestandskatalog(...)` and `$client->referenceValues->getTatbestandskatalog($tbnr, ...)`): searches and reads KBA Bundeseinheitlicher Tatbestandskatalog (BT-KAT-OWI) entries via `GET /reference-values/tatbestandskatalog` and `GET /reference-values/tatbestandskatalog/{tbnr}` (0 credits). Answers typed `TatbestandskatalogSearchResult`, `TatbestandskatalogEntryResult`, `TatbestandskatalogEntry`, `TatbestandskatalogSource`, and `TatbestandskatalogFilters` DTOs with full `extra` and `nulls` preservation.

@@ -26,6 +26,8 @@ final readonly class Decision implements Model, ArrayAccess
     }
 
     /**
+     * @param list<ProceduralOutcome>|null $procedural_outcomes
+     * @param list<DecisionPassageClaimMatch>|null $passages_for
      * @param list<string>|null $available_sections
      * @param array<string, mixed>|null $returned_range
      * @param array<string, mixed>|null $ignored_parameters
@@ -44,6 +46,10 @@ final readonly class Decision implements Model, ArrayAccess
         public ?DecisionMetadata $metadata = null,
         public ?bool $fortgeltung_checked = null,
         public ?string $fortgeltung_note = null,
+        public ?array $procedural_outcomes = null,
+        public ?string $procedural_outcome_note = null,
+        public ?array $passages_for = null,
+        public ?string $passages_for_note = null,
         public ?string $full_text = null,
         public ?int $text_length = null,
         public ?bool $truncated = null,
@@ -87,6 +93,10 @@ final readonly class Decision implements Model, ArrayAccess
             metadata: $r->object('metadata', DecisionMetadata::class),
             fortgeltung_checked: $r->bool('fortgeltung_checked'),
             fortgeltung_note: $r->string('fortgeltung_note'),
+            procedural_outcomes: $r->listOf('procedural_outcomes', ProceduralOutcome::class),
+            procedural_outcome_note: $r->string('procedural_outcome_note'),
+            passages_for: $r->listOf('passages_for', DecisionPassageClaimMatch::class),
+            passages_for_note: $r->string('passages_for_note'),
             full_text: $r->string('full_text'),
             text_length: $r->int('text_length'),
             truncated: $r->bool('truncated'),

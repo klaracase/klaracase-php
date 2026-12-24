@@ -76,6 +76,7 @@ PHPStan level max, and CI analyses it.
 
 ```php
 use Klaracase\Enum\Branch;
+use Klaracase\Enum\DecisionSort;
 use Klaracase\Enum\Direction;
 use Klaracase\Enum\FacetField;
 use Klaracase\Enum\Section;
@@ -100,10 +101,14 @@ $client->decisions->search(
     branch: Branch::Ordentlich,
     citedStatutes: [Statute::StGB, 'StPO'],
     dateFrom: new DateTimeImmutable('2020-01-01'),
+    spruchkoerper: '1. Strafsenat',
+    area: 'Strafrecht',
+    sort: DecisionSort::MostCited,
 );
 
-// One decision: a UUID, an Aktenzeichen or an ECLI
+// One decision: a UUID, an Aktenzeichen, an ECLI, or an official reporter citation (e.g. BVerfGE 125, 175)
 $decision = $client->decisions->get('VIII ZR 271/17', section: Section::Gruende, maxChars: 5000);
+$matched = $client->decisions->get('BVerfGE 125, 175', passagesFor: ['Menschenwürdiges Existenzminimum']);
 echo $decision->full_text;
 
 // The citation graph around a decision
@@ -123,6 +128,7 @@ $package = $client->datapackages->create(['VIII ZR 271/17', '1 StR 185/01'], ful
 
 // What the corpus holds (free)
 $client->corpus->coverage(branch: Branch::Ordentlich, top: 5);
+$client->corpus->coverage(facetField: FacetField::CourtName, facetType: 'decision', facetPrefix: 'AG ');
 $client->corpus->facets(FacetField::CourtName, prefix: 'BG');
 $client->corpus->facets(FacetField::Issuer);
 ```
@@ -298,7 +304,7 @@ try {
 | Class | When |
 |---|---|
 | `AuthenticationException` | 401 |
-| `ForbiddenException` | 403, with `requiredAbility` when a token ability is missing |
+| `ForbiddenException` | 403, with `requiredAbility` when a token ability is missing, and `featureModule` when an outer feature module is refused (`feature_disabled_by_organization`, `plan_required`, `reseller_tenant_forbidden`) |
 | `NotFoundException` | 404, with `detailCode` when the server gives a sub-reason (for norm lookups: `statute_unknown`, `section_unknown`, `state_law_out_of_scope`, `edition_unknown`, `treaty_copy_unavailable`, `treaty_version_not_held`) |
 | `ConflictException` | 409 |
 | `ValidationException` | 422, with `errors`, or operation codes such as `edition_not_in_force` when a named treaty edition disagrees with `as_of`; also raised before any request when your arguments are wrong (`errorCode` is `client_validation`) |
@@ -599,7 +605,7 @@ The `User-Agent` is `klaracase-php/0.1.0 PHP/<version>`.
 
 ## Versioning
 
-This SDK is 0.x and tracks API release 0.125.0. In 0.x a minor version may change the public surface; a patch version
+This SDK is 0.x and tracks API release 0.126.0. In 0.x a minor version may change the public surface; a patch version
 only fixes bugs. After 1.0 the package follows semantic versioning. Every change is listed in
 [CHANGELOG.md](CHANGELOG.md). All Klaracase SDKs bump together when the API contract changes.
 

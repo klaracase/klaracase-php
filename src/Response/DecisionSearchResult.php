@@ -6,6 +6,7 @@ namespace Klaracase\Response;
 
 use ArrayAccess;
 use Klaracase\Enum\Confidence;
+use Klaracase\Enum\DecisionSort;
 use Klaracase\Enum\Mode;
 
 /**
@@ -43,6 +44,7 @@ final readonly class DecisionSearchResult implements Model, ArrayAccess
         public ?bool $truncated = null,
         public ?int $page = null,
         public ?int $limit = null,
+        public ?string $sort = null,
         public ?string $mode = null,
         public ?array $frequently_cited_by_results = null,
         public ?QueryExpansion $query_expansion = null,
@@ -74,6 +76,7 @@ final readonly class DecisionSearchResult implements Model, ArrayAccess
             truncated: $r->bool('truncated'),
             page: $r->int('page'),
             limit: $r->int('limit'),
+            sort: $r->string('sort'),
             mode: $r->string('mode'),
             frequently_cited_by_results: $r->list('frequently_cited_by_results'),
             query_expansion: $r->object('query_expansion', QueryExpansion::class),
@@ -94,6 +97,14 @@ final readonly class DecisionSearchResult implements Model, ArrayAccess
     public function modeEnum(): ?Mode
     {
         return Mode::fromWire($this->mode);
+    }
+
+    /**
+     * `$sort` as an enum: null when absent, null when the value is new to this SDK version. The raw string stays on the property.
+     */
+    public function sortEnum(): ?DecisionSort
+    {
+        return DecisionSort::fromWire($this->sort);
     }
 
     /**

@@ -28,6 +28,7 @@ use Klaracase\Tests\Support\DriftGuard;
 use Klaracase\Tests\Support\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use stdClass;
 
 /**
  * Drift guards. The typed models must cover every key of every golden body (the examples, the conformance
@@ -341,6 +342,93 @@ final class ModelDriftTest extends TestCase
         $this->assertSame(['future_treaty_key' => ['nested' => 1]], $norm->treaty?->extra);
         $this->assertContains('wording_note', $norm->treaty->nulls);
         $this->assertTrue(DriftGuard::jsonRoundTrips($norm, json_encode($treatyBody, JSON_THROW_ON_ERROR)));
+    }
+
+    public function testZeroOneTwoSixModelsRoundTripWithZeroExtrasAndPreserveNullsAndExtra(): void
+    {
+        $decisionBody = Json::decodeFile(self::FIXTURES . '/examples/decisions.show.json');
+        $decisionBody['passages_for'] = [
+            [
+                'claim' => 'Untreue durch Geschäftsführer',
+                'matches' => [
+                    [
+                        'rn_start' => null,
+                        'rn_end' => null,
+                        'section' => null,
+                        'excerpt' => 'Die Revision ist unbegründet.',
+                        'matched_terms' => ['untreue'],
+                        'match_strength' => 'partial',
+                        'future_match_key' => 42,
+                    ],
+                ],
+                'future_claim_key' => true,
+            ],
+        ];
+        $decisionBody['passages_for_note'] = 'Local lexical matching.';
+        $decisionBody['procedural_outcomes'] = [
+            [
+                'state' => 'rechtsmittel_entschieden',
+                'pointer_de' => 'Rechtsmittel entschieden – siehe BGH, 1 StR 185/01',
+                'rechtsmittel_outcome' => 'unparsed',
+                'outcome_source' => 'tenor_pattern',
+                'outcome_evidence' => null,
+                'decided_by' => [
+                    'artifact_id' => '0193b0c4-5f1e-7a2b-9c3d-4e5f6a7b8c9d',
+                    'court' => 'BGH',
+                    'date' => null,
+                    'aktenzeichen' => '1 StR 185/01',
+                ],
+            ],
+        ];
+        $decisionBody['procedural_outcome_note'] = 'Pointer note.';
+
+        $decision = Decision::fromArray($decisionBody);
+        $this->assertNotEmpty($decision->passages_for);
+        $claimMatch = $decision->passages_for[0];
+        $this->assertSame(['future_claim_key' => true], $claimMatch->extra);
+        $this->assertNotEmpty($claimMatch->matches);
+        $passageMatch = $claimMatch->matches[0];
+        $this->assertSame(['future_match_key' => 42], $passageMatch->extra);
+        $this->assertContains('rn_start', $passageMatch->nulls);
+        $this->assertContains('section', $passageMatch->nulls);
+        $this->assertNotEmpty($decision->procedural_outcomes);
+        $outcome = $decision->procedural_outcomes[0];
+        $this->assertContains('outcome_evidence', $outcome->nulls);
+        $this->assertNotNull($outcome->decided_by);
+        $this->assertContains('date', $outcome->decided_by->nulls);
+        $this->assertTrue(DriftGuard::jsonRoundTrips($decision, json_encode($decisionBody, JSON_THROW_ON_ERROR)));
+
+        $checkBody = Json::decodeFile(self::FIXTURES . '/examples/citation-checks.store.json');
+        $checkBody['verification_seal'] = [
+            'seal_id' => 'seal-1',
+            'verify_url' => 'https://verify.klaracase.de/seal-1',
+            'mode' => 'citation_check',
+            'mode_label' => 'Citation Check',
+            'document_sha256' => str_repeat('0', 64),
+            'corpus_snapshot_date' => null,
+            'issued_at' => '2026-12-24T12:00:00+00:00',
+            'total_citations' => 2,
+            'verified_count' => 1,
+            'not_found_count' => 1,
+            'flagged_count' => 0,
+            'scope_disclosure' => 'Corpus only.',
+            'future_seal_key' => 'v2',
+        ];
+
+        $check = CitationCheck::fromArray($checkBody);
+        $this->assertSame(['future_seal_key' => 'v2'], $check->verification_seal?->extra);
+        $this->assertContains('corpus_snapshot_date', $check->verification_seal->nulls);
+        $this->assertTrue(DriftGuard::jsonRoundTrips($check, json_encode($checkBody, JSON_THROW_ON_ERROR)));
+
+        $facetBody = Json::decodeFile(self::FIXTURES . '/examples/corpus.facets.json');
+        $facetBody['values'] = [];
+        $coverage = CorpusCoverage::fromArray($facetBody);
+        $this->assertSame([], DriftGuard::extras($coverage));
+        $this->assertStringContainsString('"values":{}', json_encode($coverage, JSON_THROW_ON_ERROR));
+        $facetBodyForJson = $facetBody;
+        $facetBodyForJson['values'] = new stdClass();
+        $this->assertTrue(DriftGuard::jsonRoundTrips($coverage, json_encode($facetBodyForJson, JSON_THROW_ON_ERROR)));
+        $this->assertTrue(DriftGuard::arrayRoundTrips($coverage, json_encode($facetBody, JSON_THROW_ON_ERROR)));
     }
 }
 

@@ -26,6 +26,7 @@ final class ResearchRooms extends AbstractResource
      * @param list<array<string, mixed>>|null $groups Lines of case law, at most 12 (`id`, optional `lead`, `members`).
      * @param string|null $curate `passed` (default: you pass connections) or `auto` (Klaracase selects sources).
      * @param bool|null $confirmed false (default) for a free preview that stores nothing; true to store the room.
+     * @param string|null $projectId Optional workspace project UUID to link this room to.
      * @param RequestOptions|null $options Timeout, retries, extra headers and query for this call.
      *
      * @throws ValidationException With code `client_validation` when `$question` is empty.
@@ -40,6 +41,7 @@ final class ResearchRooms extends AbstractResource
         ?array $groups = null,
         ?string $curate = null,
         ?bool $confirmed = null,
+        ?string $projectId = null,
         ?RequestOptions $options = null,
     ): ResearchRoom {
         if (trim($question) === '') {
@@ -67,6 +69,9 @@ final class ResearchRooms extends AbstractResource
         }
         if ($confirmed !== null) {
             $json['confirmed'] = $confirmed;
+        }
+        if ($projectId !== null) {
+            $json['project_id'] = $projectId;
         }
 
         $response = $this->call(new Request('POST', '/research-rooms', json: $json), $options);
